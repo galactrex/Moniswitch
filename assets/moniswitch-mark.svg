@@ -1,11 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="title desc">
   <title id="title">Moniswitch</title>
   <desc id="desc">Three display bays crossed by a switching signal.</desc>
-  <rect width="64" height="64" rx="10" fill="#191b17"/>
-  <g fill="none" stroke="#f0f0e9" stroke-width="3.5" stroke-linejoin="round">
-    <path d="M6 10h14v38H6z"/>
-    <path d="M25 10h14v38H25z"/>
-    <path d="M44 10h14v38H44z"/>
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22251F"/><stop offset=".55" stop-color="#121410"/><stop offset="1" stop-color="#2A160E"/></linearGradient>
+    <radialGradient id="g" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(116 120) scale(80)"><stop offset="0" stop-color="#FF6F43" stop-opacity=".3"/><stop offset="1" stop-color="#FF6F43" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#b)"/>
+  <rect width="128" height="128" rx="30" fill="url(#g)"/>
+  <!-- three display bays, centred on 64,64 -->
+  <g stroke="#F0F0E9" stroke-width="6" stroke-linejoin="round">
+    <rect x="21" y="35" width="22" height="58" rx="3"/>
+    <rect x="53" y="35" width="22" height="58" rx="3"/>
+    <rect x="85" y="35" width="22" height="58" rx="3"/>
   </g>
-  <path d="M11 29h13l7-8 8 16 8-8h9m-6-6 6 6-6 6" fill="none" stroke="#ff6f43" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the switching signal, symmetric about the middle bay -->
+  <path d="M30 64h18l9-13 14 26 9-13h18m-9-9 9 9-9 9" stroke="#FF6F43" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x=".75" y=".75" width="126.5" height="126.5" rx="29.25" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>
 </svg>
