@@ -30,6 +30,7 @@ internal sealed partial class LanCanvasController : IDisposable
     private readonly MonitorService _monitorService;
     private readonly SemaphoreSlim _operationLock = new(1, 1);
     private Process? _moonlight;
+    private bool _senderMayBeRunning;
     private bool _disposed;
 
     public LanCanvasController(SettingsStore settingsStore, MonitorService monitorService)
@@ -280,8 +281,10 @@ internal sealed partial class LanCanvasController : IDisposable
                     _moonlight,
                     geometry.Bounds,
                     TimeSpan.FromSeconds(25));
-                _moonlight.EnableRaisingEvents = true;
+                // Subscribe first: enabling events reports an exit that has
+                // already happened, and only to handlers attached by then.
                 _moonlight.Exited += MoonlightExited;
+                _moonlight.EnableRaisingEvents = true;
                 var displayWord = geometry.ScreenCount == 1 ? "DISPLAY" : "DISPLAYS";
                 SetStatus($"CANVAS LIVE / {geometry.ScreenCount} {displayWord}", success: true);
             }
@@ -339,9 +342,21 @@ internal sealed partial class LanCanvasController : IDisposable
 
     private async Task StartSenderAsync(LanCanvasSettings settings, CanvasGeometry geometry)
     {
-        var result = await RunSshAsync(
-            settings,
-            $"~/.local/bin/moniswitch-canvas start {geometry.Bounds.Width} {geometry.Bounds.Height} {settings.FramesPerSecond}");
+        _senderMayBeRunning = true;
+        ProcessResult result;
+        try
+        {
+            result = await RunSshAsync(
+                settings,
+                $"~/.local/bin/moniswitch-canvas start {geometry.Bounds.Width} {geometry.Bounds.Height} {settings.FramesPerSecond}");
+        }
+        catch (TimeoutException)
+        {
+            // Linux may already have suspended its physical displays.
+            await StopSenderAsync(settings);
+            throw;
+        }
+
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException(CleanError(result));
@@ -382,7 +397,11 @@ internal sealed partial class LanCanvasController : IDisposable
     {
         try
         {
-            _ = await RunSshAsync(settings, "~/.local/bin/moniswitch-canvas stop");
+            var result = await RunSshAsync(settings, "~/.local/bin/moniswitch-canvas stop");
+            if (result.ExitCode == 0)
+            {
+                _senderMayBeRunning = false;
+            }
         }
         catch
         {
@@ -737,7 +756,12 @@ internal sealed partial class LanCanvasController : IDisposable
 
         try
         {
-            Task.Run(StopAsync).GetAwaiter().GetResult();
+            // An unused canvas has nothing to stop, and an SSH attempt would
+            // hold up exit while Linux is off.
+            if (_senderMayBeRunning || _moonlight is not null)
+            {
+                Task.Run(StopAsync).GetAwaiter().GetResult();
+            }
         }
         catch
         {

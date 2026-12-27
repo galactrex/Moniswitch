@@ -90,6 +90,9 @@ internal sealed class SettingsStore
     public string FilePath { get; }
     public AppSettings Current { get; }
 
+    /// <summary>Set when settings.json could not be read and was kept aside.</summary>
+    public string? DamagedCopyPath { get; private set; }
+
     public void Save()
     {
         lock (_gate)
@@ -110,6 +113,7 @@ internal sealed class SettingsStore
                 var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), JsonOptions)
                     ?? new AppSettings();
                 settings.Hotkey ??= new HotkeySettings();
+                settings.Profiles ??= [];
                 settings.InputSharing ??= new InputSharingSettings();
                 settings.LanCanvas ??= new LanCanvasSettings();
                 settings.Version = Math.Max(settings.Version, 6);
@@ -119,9 +123,25 @@ internal sealed class SettingsStore
         catch
         {
             // A malformed user-edited file should never prevent the app from
-            // opening. Saving from the UI replaces it with a valid document.
+            // opening. The display scan saves soon after launch, so keep the
+            // original before it is replaced.
+            KeepDamagedCopy();
         }
 
         return new AppSettings();
+    }
+
+    private void KeepDamagedCopy()
+    {
+        try
+        {
+            var copyPath = Path.Combine(DirectoryPath, "settings.damaged.json");
+            File.Copy(FilePath, copyPath, overwrite: true);
+            DamagedCopyPath = copyPath;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The file cannot be read at all, so there is nothing to keep.
+        }
     }
 }

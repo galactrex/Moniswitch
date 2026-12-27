@@ -83,6 +83,15 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 ToolTipIcon.Warning);
         }
 
+        if (_settingsStore.DamagedCopyPath is { } damagedCopy)
+        {
+            _trayIcon.ShowBalloonTip(
+                5000,
+                "Settings were reset",
+                $"The settings file could not be read. The old one was kept as {Path.GetFileName(damagedCopy)}.",
+                ToolTipIcon.Warning);
+        }
+
         OpenSettings();
         Application.Idle += InitializeMonitorsOnIdle;
     }
@@ -161,7 +170,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private HotkeyWindow CreateHotkeyWindow()
     {
-        var window = new HotkeyWindow(_settingsStore.Current.Hotkey.ToBinding(), _trayMenu);
+        var window = new HotkeyWindow(
+            _settingsStore.Current.Hotkey.ToBinding(),
+            _trayMenu,
+            () => _deskflowServer?.IsRemoteActive == true);
         window.HotkeyPressed += async (_, _) => await QuickToggleAsync();
         return window;
     }
@@ -450,12 +462,14 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _trayIcon.ShowBalloonTip(
                 3000,
                 "Quick switch unavailable",
-                "Moniswitch could not find the configured display route. Open Moniswitch and press Scan.",
+                "The hotkey display is not available. Wake it and press Scan, or choose another hotkey display.",
                 ToolTipIcon.Warning);
             return;
         }
 
-        var next = monitor.CurrentInput == settings.QuickToggleInputA
+        // The monitor's own buttons can move it without Moniswitch knowing.
+        var current = await _monitorService.ReadCurrentInputAsync(monitor.Id);
+        var next = current == settings.QuickToggleInputA
             ? settings.QuickToggleInputB.Value
             : settings.QuickToggleInputA.Value;
 
@@ -680,19 +694,15 @@ internal sealed class HotkeyWindow : IDisposable
     private readonly LowLevelKeyboardProc _keyboardProc;
     private IntPtr _keyboardHook;
     private readonly System.Windows.Forms.Timer _hookRefreshTimer;
-    private readonly HotkeyBinding _binding;
+    private readonly ShortcutTracker _tracker;
     private readonly Control _dispatcher;
-    private bool _controlDown;
-    private bool _altDown;
-    private bool _shiftDown;
-    private bool _bindingKeyDown;
-    private bool _hotkeyPending;
-    private long _lastHotkeyTick;
+    private readonly Func<bool> _inputIsRemote;
 
-    public HotkeyWindow(HotkeyBinding binding, Control dispatcher)
+    public HotkeyWindow(HotkeyBinding binding, Control dispatcher, Func<bool> inputIsRemote)
     {
-        _binding = binding;
+        _tracker = new ShortcutTracker(binding);
         _dispatcher = dispatcher;
+        _inputIsRemote = inputIsRemote;
         _keyboardProc = KeyboardHookCallback;
         EnsureFirstInHookChain();
         _hookRefreshTimer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -717,11 +727,19 @@ internal sealed class HotkeyWindow : IDisposable
     public bool IsRegistered => _keyboardHook != IntPtr.Zero;
     public event EventHandler? HotkeyPressed;
 
+    // Deskflow consumes keys while they belong to the other computer, so
+    // Windows reports them as released even while they are held.
+    private Func<Keys, bool>? KeyStateReader => _inputIsRemote() ? null : IsKeyDown;
+
+    private static bool IsKeyDown(Keys key) => GetAsyncKeyState((int)key) < 0;
+
     public async Task WaitForShortcutReleaseAsync()
     {
         var deadline = Environment.TickCount64 + 3000;
-        while (_controlDown || _altDown || _shiftDown || _bindingKeyDown)
+        while (true)
         {
+            _tracker.ReleaseStaleKeys(KeyStateReader);
+            if (!_tracker.AnyDown) return;
             if (Environment.TickCount64 >= deadline)
                 throw new InvalidOperationException("Release the shortcut keys, then try again.");
             await Task.Delay(20);
@@ -739,53 +757,19 @@ internal sealed class HotkeyWindow : IDisposable
                 return CallNextHookEx(_keyboardHook, code, wParam, lParam);
             }
 
-            var key = (int)hookData.VirtualKey;
-            var isDown = message is WmKeyDown or WmSysKeyDown;
-            var isUp = message is WmKeyUp or WmSysKeyUp;
-
-            if (key is (int)Keys.ControlKey or (int)Keys.LControlKey or (int)Keys.RControlKey)
+            if (message is WmKeyDown or WmSysKeyDown or WmKeyUp or WmSysKeyUp &&
+                _tracker.Observe(
+                    (Keys)hookData.VirtualKey,
+                    message is WmKeyDown or WmSysKeyDown,
+                    Environment.TickCount64,
+                    KeyStateReader) &&
+                !_dispatcher.IsDisposed &&
+                _dispatcher.IsHandleCreated)
             {
-                _controlDown = isDown || !isUp && _controlDown;
-            }
-            else if (key is (int)Keys.Menu or (int)Keys.LMenu or (int)Keys.RMenu)
-            {
-                _altDown = isDown || !isUp && _altDown;
-            }
-            else if (key is (int)Keys.ShiftKey or (int)Keys.LShiftKey or (int)Keys.RShiftKey)
-            {
-                _shiftDown = isDown || !isUp && _shiftDown;
-            }
-            else if (key == (int)_binding.Key)
-            {
-                _bindingKeyDown = isDown || !isUp && _bindingKeyDown;
-                if (isDown &&
-                    _controlDown == _binding.Control &&
-                    _altDown == _binding.Alt &&
-                    _shiftDown == _binding.Shift)
-                {
-                    var now = Environment.TickCount64;
-                    if (now - _lastHotkeyTick >= 600)
-                    {
-                        _lastHotkeyTick = now;
-                        _hotkeyPending = true;
-                    }
-                }
-            }
-
-            if (_hotkeyPending &&
-                !_bindingKeyDown &&
-                !_controlDown &&
-                !_altDown &&
-                !_shiftDown)
-            {
-                _hotkeyPending = false;
-                if (!_dispatcher.IsDisposed && _dispatcher.IsHandleCreated)
-                {
-                    // Leave the low-level hook callback before injecting the
-                    // private signal. Deskflow has then observed every public
-                    // shortcut key-up and sees F23/F24 with no modifiers.
-                    _dispatcher.BeginInvoke(() => HotkeyPressed?.Invoke(this, EventArgs.Empty));
-                }
+                // Leave the low-level hook callback before injecting the
+                // private signal. Deskflow has then observed every public
+                // shortcut key-up and sees F23/F24 with no modifiers.
+                _dispatcher.BeginInvoke(() => HotkeyPressed?.Invoke(this, EventArgs.Empty));
             }
         }
 
@@ -821,6 +805,9 @@ internal sealed class HotkeyWindow : IDisposable
         int code,
         IntPtr wParam,
         IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr GetModuleHandle(string? moduleName);

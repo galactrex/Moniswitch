@@ -85,6 +85,10 @@ physical source control once, return to Windows, then:
   screen's left-to-right position. Selecting it changes the shortcut target
   without routing the display.
 
+- If the footer says **Hotkey display not found**, that monitor was asleep or
+  unplugged during the scan. Wake it and press **Scan**. Its saved sources are
+  kept; Moniswitch does not move the shortcut to another monitor by itself.
+
 Moniswitch observes the shortcut without consuming it. Once the whole shortcut
 is released, it sends Deskflow a modifier-free `F23` signal for Source A /
 Windows or `F24` for Source B / Linux. A shortcut pressed during the startup
