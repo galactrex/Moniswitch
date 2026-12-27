@@ -40,7 +40,10 @@ and prints the ZIP's SHA-256 hash.
 3. Publish the SHA-256 hash beside it.
 4. State whether the executable is signed. Never let a missing signature become
    a surprise delivered by SmartScreen.
-5. Keep the copyright and MIT license notice with the source and binary package.
+5. Keep the copyright notice and the GPLv3 `LICENSE` with the source and binary
+   package.
+6. Tag the exact source the binary was built from. The GPL requires the matching
+   source to be available wherever the binary is.
 
 No issue attachment, fork build, development folder, or convenient file found
 on the desktop becomes an official release. Convenience is not a provenance
