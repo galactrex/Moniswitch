@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Moniswitch.App.SettingsWindow"
+        Title="Moniswitch settings" Icon="/Assets/Moniswitch.ico"
+        Width="860" Height="700" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="40"
+        FontFamily="{StaticResource Text}" FontSize="15"
+        Foreground="{DynamicResource Ink}" Background="{DynamicResource Room}">
+  <Grid RowDefinitions="40,*" ColumnDefinitions="230,*">
+    <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False">
+      <Viewbox Width="18" Height="14">
+        <Canvas Width="96" Height="72">
+          <Path Stroke="{DynamicResource Ink}" StrokeThickness="7" StrokeJoin="Round"
+                Data="M8,7 h16 a3,3 0 0 1 3,3 v52 a3,3 0 0 1 -3,3 h-16 a3,3 0 0 1 -3,-3 v-52 a3,3 0 0 1 3,-3 z M40,7 h16 a3,3 0 0 1 3,3 v52 a3,3 0 0 1 -3,3 h-16 a3,3 0 0 1 -3,-3 v-52 a3,3 0 0 1 3,-3 z M72,7 h16 a3,3 0 0 1 3,3 v52 a3,3 0 0 1 -3,3 h-16 a3,3 0 0 1 -3,-3 v-52 a3,3 0 0 1 3,-3 z" />
+        </Canvas>
+      </Viewbox>
+      <TextBlock Text="Moniswitch settings" FontSize="13" VerticalAlignment="Center" />
+    </StackPanel>
+    <ListBox Name="Sections" Grid.Row="1" Classes="sections" Margin="28,26,20,20" SelectedIndex="0"
+             AutomationProperties.Name="Settings sections">
+      <ListBoxItem>General</ListBoxItem>
+      <ListBoxItem>Keyboard sharing</ListBoxItem>
+      <ListBoxItem>Saved routes</ListBoxItem>
+      <ListBoxItem>LAN Canvas</ListBoxItem>
+    </ListBox>
+    <ScrollViewer Name="Scroller" Grid.Row="1" Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+      <Grid Margin="8,22,40,40">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="520" /></Grid.ColumnDefinitions>
+        <ContentControl Name="Page" HorizontalContentAlignment="Stretch" />
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</Window>

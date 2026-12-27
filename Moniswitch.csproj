@@ -21,6 +21,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Moniswitch.SmokeTests" />
-    <Compile Remove="tests\**\*.cs" />
+    <Compile Remove="tests\**\*.cs;src\**\*.cs" />
   </ItemGroup>
 </Project>

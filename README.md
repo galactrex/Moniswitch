@@ -161,6 +161,22 @@ The packaging command runs the release privacy gate before it writes the ZIP.
 Build artifacts, local settings, credentials, private network addresses, and
 machine-specific identifiers are rejected.
 
+## The next version
+
+`src/` holds the rewrite: a new Windows interface that draws your monitors as
+they stand on the desk, with the same monitor switching, Input Link and LAN
+Canvas behind it. The plan is one Moniswitch for Windows, Linux, and Mac.
+
+It is not released. Switching to a second computer and back has not been tested
+yet, so use the latest release for daily work. To build it anyway, you need the
+.NET 10 SDK:
+
+```powershell
+dotnet build .\src\Moniswitch.App\Moniswitch.App.csproj
+```
+
+It works on a copy of your settings, and only one Moniswitch can run at a time.
+
 ## Documentation
 
 - [Getting started](docs/GETTING-STARTED.md)

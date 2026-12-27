@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Moniswitch.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

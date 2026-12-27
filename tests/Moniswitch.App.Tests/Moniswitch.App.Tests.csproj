@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+    <Compile Include="..\Moniswitch.Core.Tests\Checks.cs" />
+    <ProjectReference Include="..\..\src\Moniswitch.App\Moniswitch.App.csproj" />
+  </ItemGroup>
+</Project>
