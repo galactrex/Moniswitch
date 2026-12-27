@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Moniswitch.App.KeyboardPage">
+  <StackPanel Spacing="26">
+    <StackPanel Spacing="6">
+      <TextBlock Text="Use one keyboard and mouse for both computers" FontSize="21" FontWeight="Medium" TextWrapping="Wrap" />
+      <TextBlock Name="State" TextWrapping="Wrap" LineHeight="22" />
+      <TextBlock Classes="help" Text="Moniswitch runs Deskflow, a separate free program, to carry your typing over your network." />
+    </StackPanel>
+
+    <StackPanel Spacing="8">
+      <TextBlock Classes="label" Text="The other computer runs" />
+      <StackPanel Orientation="Horizontal" Spacing="26">
+        <RadioButton Name="Linux" GroupName="Platform">Linux</RadioButton>
+        <RadioButton Name="Mac" GroupName="Platform">macOS</RadioButton>
+      </StackPanel>
+      <CheckBox Name="CtrlIsCommand">Ctrl works as Command on the Mac</CheckBox>
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+        <StackPanel Spacing="6">
+          <TextBlock Name="ThisLabel" Classes="label" Text="Link name of this computer" />
+          <TextBox Name="ThisName" AutomationProperties.LabeledBy="{Binding #ThisLabel}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="6">
+          <TextBlock Name="OtherLabel" Classes="label" Text="Link name of the other one" />
+          <TextBox Name="OtherName" AutomationProperties.LabeledBy="{Binding #OtherLabel}" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Classes="help" Text="The other computer has to use the same name for itself." />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Name="DeskflowLabel" Classes="label" Text="Deskflow" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBox Name="Deskflow" AutomationProperties.LabeledBy="{Binding #DeskflowLabel}" />
+        <Button Name="Browse" Grid.Column="1" Classes="second">Choose file</Button>
+      </Grid>
+    </StackPanel>
+
+    <StackPanel Spacing="12">
+      <StackPanel Orientation="Horizontal" Spacing="24">
+        <Button Name="Save" Classes="primary" />
+        <Button Name="TurnOff" Classes="link" VerticalAlignment="Center">Turn off</Button>
+        <Button Name="Details" Classes="link" VerticalAlignment="Center">Show details</Button>
+      </StackPanel>
+      <TextBlock Name="Problem" Classes="problem" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="Pin of this computer" />
+      <TextBlock Classes="help" Text="The other computer uses this to check that it is talking to this PC. It needs the pin once." />
+      <StackPanel Orientation="Horizontal" Spacing="14">
+        <Button Name="CopyPin" Classes="second">Copy pin</Button>
+        <TextBlock Name="PinState" Classes="help" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

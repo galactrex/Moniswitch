@@ -104,6 +104,10 @@ internal static class InputSourceCatalog
         _ => $"Input 0x{code:X2}"
     };
 
+    // VCP 0x60 is a non-continuous control: only the low byte is defined, and
+    // some firmware leaves other data in the reserved high byte.
+    public static byte DecodeValue(uint value) => (byte)(value & 0xFF);
+
     public static byte? AlternativeTo(IEnumerable<InputSource> inputs, byte current) =>
         inputs.FirstOrDefault(input =>
             input.Code != current &&
@@ -142,6 +146,32 @@ internal sealed class MonitorService : IDisposable
         try
         {
             await Task.Run(Refresh);
+        }
+        finally
+        {
+            _commandLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Rereads the live input, which the monitor's own buttons can change. The
+    /// last known input stays when the monitor does not answer.
+    /// </summary>
+    public async Task<byte?> ReadCurrentInputAsync(string monitorId)
+    {
+        await _commandLock.WaitAsync();
+        try
+        {
+            return await Task.Run(() =>
+            {
+                var device = _monitorSet?.Devices.FirstOrDefault(item => item.Id == monitorId);
+                if (device is not null && device.TryReadCurrentInput(out var current))
+                {
+                    device.CurrentInput = current;
+                }
+
+                return device?.CurrentInput;
+            });
         }
         finally
         {
@@ -198,12 +228,25 @@ internal sealed class MonitorService : IDisposable
 
     public bool TryGetQuickToggle(string? preferredMonitorId, out MonitorSnapshot monitor)
     {
-        var monitors = Monitors.Where(item => item.DdcAvailable && item.Inputs.Count >= 2).ToArray();
-        var primaryBounds = Screen.PrimaryScreen?.Bounds;
-        monitor = monitors.FirstOrDefault(item => item.Id == preferredMonitorId)
-            ?? monitors.FirstOrDefault(item => primaryBounds.HasValue && item.Bounds.IntersectsWith(primaryBounds.Value))
-            ?? monitors.FirstOrDefault()!;
+        monitor = SelectQuickToggle(Monitors, preferredMonitorId, Screen.PrimaryScreen?.Bounds)!;
         return monitor is not null;
+    }
+
+    internal static MonitorSnapshot? SelectQuickToggle(
+        IEnumerable<MonitorSnapshot> connected,
+        string? preferredMonitorId,
+        Rectangle? primaryBounds)
+    {
+        var monitors = connected.Where(item => item.DdcAvailable && item.Inputs.Count >= 2).ToArray();
+        if (!string.IsNullOrEmpty(preferredMonitorId))
+        {
+            // The chosen display may only be asleep or unplugged. Falling back
+            // would move the shortcut and overwrite its saved sources.
+            return monitors.FirstOrDefault(item => item.Id == preferredMonitorId);
+        }
+
+        return monitors.FirstOrDefault(item => primaryBounds.HasValue && item.Bounds.IntersectsWith(primaryBounds.Value))
+            ?? monitors.FirstOrDefault();
     }
 
     private void SwitchCore(string monitorId, byte input)
@@ -328,7 +371,8 @@ internal sealed class PhysicalMonitorSet : IDisposable
             device.Dispose();
         }
 
-        Devices.Clear();
+        // Devices stays populated: the UI thread may still be enumerating this
+        // set while a scan on another thread replaces it.
     }
 }
 
@@ -420,7 +464,7 @@ internal sealed class MonitorDevice : IDisposable
             return false;
         }
 
-        input = checked((byte)current);
+        input = InputSourceCatalog.DecodeValue(current);
         return true;
     }
 

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Moniswitch.App"
+             x:Class="Moniswitch.App.GeneralPage">
+  <StackPanel Spacing="30">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="Shortcut" />
+      <StackPanel Orientation="Horizontal" Spacing="18">
+        <StackPanel Name="ShortcutKeys" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" />
+        <Button Name="Record" Classes="second">Change shortcut</Button>
+      </StackPanel>
+      <TextBlock Name="ShortcutProblem" Classes="problem" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <StackPanel Spacing="14">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="label" Text="Main screen" />
+        <local:ChoiceBox Name="MainScreen" AutomationProperties.Name="Main screen" />
+        <TextBlock Name="MainHelp" Classes="help" />
+      </StackPanel>
+      <Grid Name="Cables" ColumnDefinitions="*,*" ColumnSpacing="16">
+        <StackPanel Spacing="6">
+          <TextBlock Name="HereLabel" Classes="label" />
+          <local:ChoiceBox Name="Here" AutomationProperties.LabeledBy="{Binding #HereLabel}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="6">
+          <TextBlock Name="ThereLabel" Classes="label" />
+          <local:ChoiceBox Name="There" AutomationProperties.LabeledBy="{Binding #ThereLabel}" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Name="MainProblem" Classes="problem" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+        <StackPanel Spacing="6">
+          <TextBlock Name="ThisLabel" Classes="label" Text="Name of this computer" />
+          <TextBox Name="ThisName" AutomationProperties.LabeledBy="{Binding #ThisLabel}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="6">
+          <TextBlock Name="OtherLabel" Classes="label" Text="Name of the other computer" />
+          <TextBox Name="OtherName" AutomationProperties.LabeledBy="{Binding #OtherLabel}" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Name="NameProblem" Classes="problem" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <StackPanel Spacing="18">
+      <StackPanel Spacing="2">
+        <CheckBox Name="Startup">Start with Windows</CheckBox>
+        <TextBlock Name="StartupHelp" Classes="help" Margin="28,0,0,0" />
+      </StackPanel>
+      <StackPanel Spacing="2">
+        <CheckBox Name="Private">Hide private details</CheckBox>
+        <TextBlock Classes="help" Margin="28,0,0,0" Text="Covers monitor models, route names and addresses while you share your screen." />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

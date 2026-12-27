@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Moniswitch.App.RoutesPage">
+  <StackPanel Spacing="24">
+    <StackPanel Spacing="6">
+      <TextBlock Name="Title" FontSize="21" FontWeight="Medium" TextWrapping="Wrap" />
+      <TextBlock Name="Help" Classes="help" />
+    </StackPanel>
+    <StackPanel Name="Routes" Spacing="4" />
+    <Button Name="Add" Classes="primary" HorizontalAlignment="Left">Save the screens as they are now</Button>
+  </StackPanel>
+</UserControl>

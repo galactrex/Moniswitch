@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Moniswitch.App"
+             x:Class="Moniswitch.App.CanvasPage">
+  <StackPanel Spacing="26">
+    <StackPanel Spacing="6">
+      <TextBlock Text="See your Linux desktop on these screens" FontSize="21" FontWeight="Medium" TextWrapping="Wrap" />
+      <TextBlock Classes="help" Text="LAN Canvas sends the picture over your network instead of a cable. It needs Moonlight on this PC, and Sunshine and Hyprland on the Linux computer." />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Name="TargetLabel" Classes="label" Text="Show it on" />
+      <local:ChoiceBox Name="Target" AutomationProperties.LabeledBy="{Binding #TargetLabel}" />
+      <TextBlock Name="Size" Classes="help" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+      <StackPanel Spacing="6">
+        <TextBlock Name="HostLabel" Classes="label" Text="Address of the Linux computer" />
+        <TextBox Name="Host" AutomationProperties.LabeledBy="{Binding #HostLabel}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock Name="UserLabel" Classes="label" Text="User name there" />
+        <TextBox Name="User" AutomationProperties.LabeledBy="{Binding #UserLabel}" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="6">
+      <TextBlock Name="KeyLabel" Classes="label" Text="SSH key file" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBox Name="KeyPath" AutomationProperties.LabeledBy="{Binding #KeyLabel}" />
+        <Button Name="BrowseKey" Grid.Column="1" Classes="second">Choose file</Button>
+      </Grid>
+      <TextBlock Classes="help" Text="Leave this empty to use your usual SSH key." />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Name="MoonlightLabel" Classes="label" Text="Moonlight" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBox Name="Moonlight" AutomationProperties.LabeledBy="{Binding #MoonlightLabel}" />
+        <Button Name="BrowseMoonlight" Grid.Column="1" Classes="second">Choose file</Button>
+      </Grid>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+      <StackPanel Spacing="6">
+        <TextBlock Name="FramesLabel" Classes="label" Text="Frames per second" />
+        <NumericUpDown Name="Frames" Minimum="30" Maximum="120" Increment="10" FormatString="0" AutomationProperties.LabeledBy="{Binding #FramesLabel}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock Name="RateLabel" Classes="label" Text="Megabits per second" />
+        <NumericUpDown Name="Rate" Minimum="10" Maximum="150" Increment="5" FormatString="0" AutomationProperties.LabeledBy="{Binding #RateLabel}" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="12">
+      <StackPanel Orientation="Horizontal" Spacing="24">
+        <Button Name="Start" Classes="primary" />
+        <Button Name="StopLinux" Classes="link" VerticalAlignment="Center">Stop it on Linux</Button>
+        <Button Name="Details" Classes="link" VerticalAlignment="Center">Show details</Button>
+      </StackPanel>
+      <TextBlock Name="State" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock Name="Problem" Classes="problem" AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+
+    <StackPanel Spacing="8">
+      <TextBlock Classes="label" Text="First time" />
+      <TextBlock Classes="help" Text="Run the firewall rules on the Linux computer, then pair the two once." />
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button Name="Firewall" Classes="second">Copy firewall rules</Button>
+        <Button Name="Pair" Classes="second">Pair</Button>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

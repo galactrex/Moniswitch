@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Moniswitch.App.TrayPanel"
+        Title="Moniswitch" Width="340" SizeToContent="Height" CanResize="False"
+        WindowDecorations="None" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="Manual"
+        TransparencyLevelHint="Transparent" Background="Transparent"
+        FontFamily="{StaticResource Text}" FontSize="15" Foreground="{DynamicResource Ink}">
+  <Border Margin="16" CornerRadius="12" Background="{DynamicResource Wall}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+          BoxShadow="0 1 2 0 #2410182B, 0 8 16 0 #3310182B">
+    <StackPanel>
+      <Canvas Name="Desk" Height="126" Margin="22,22,22,16" />
+      <TextBlock Name="Empty" Classes="help" Margin="20,0,20,16" TextAlignment="Center" />
+      <TextBlock Name="RowsLabel" Classes="help" Margin="20,0,20,6" Text="Move everything to" />
+      <StackPanel Name="Rows" Margin="10,0" Spacing="2" />
+      <TextBlock Name="KeyboardText" Classes="help" Margin="20,12,20,0" />
+      <Border Margin="20,14,20,0" Padding="0,12,0,16" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Button Name="Open" Classes="link">Open Moniswitch</Button>
+          <Button Name="Settings" Grid.Column="2" Classes="link">Settings</Button>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </Border>
+</Window>

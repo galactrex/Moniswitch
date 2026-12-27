@@ -1,0 +1,251 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Moniswitch.App.App" Name="Moniswitch" RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <!-- Onest is the face in the design. Until its file ships, Windows' own text face stands in. -->
+      <FontFamily x:Key="Text">Onest, Segoe UI Variable Text, Segoe UI, Inter, sans-serif</FontFamily>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Wall" Color="#DBE2EA" />
+          <SolidColorBrush x:Key="Ink" Color="#161F30" />
+          <SolidColorBrush x:Key="Muted" Color="#444E5E" />
+          <SolidColorBrush x:Key="Line" Color="#B5BFCB" />
+          <SolidColorBrush x:Key="Act" Color="#253A86" />
+          <SolidColorBrush x:Key="ActOver" Color="#1C2E70" />
+          <SolidColorBrush x:Key="OnAct" Color="#F3F6FC" />
+          <SolidColorBrush x:Key="Bezel" Color="#0B0F18" />
+          <SolidColorBrush x:Key="Key" Color="#F1F6FA" />
+          <SolidColorBrush x:Key="Warn" Color="#7F2827" />
+          <StaticResource x:Key="TextControlBackground" ResourceKey="Key" />
+          <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="Key" />
+          <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxBackground" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="Key" />
+          <StaticResource x:Key="TextControlBorderBrush" ResourceKey="Line" />
+          <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="Line" />
+          <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Act" />
+          <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="Act" />
+          <LinearGradientBrush x:Key="Room" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Offset="0.4" Color="#DBE2EA" /><GradientStop Offset="1" Color="#C7D2DE" />
+          </LinearGradientBrush>
+          <BoxShadows x:Key="ScreenShadow">0 1 1 0 #4D10182B, 0 10 16 0 #2E1B2740, 0 26 36 0 #291B2740</BoxShadows>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Wall" Color="#181D25" />
+          <SolidColorBrush x:Key="Ink" Color="#E7ECF2" />
+          <SolidColorBrush x:Key="Muted" Color="#A4ABB6" />
+          <SolidColorBrush x:Key="Line" Color="#363E49" />
+          <SolidColorBrush x:Key="Act" Color="#A6BEEF" />
+          <SolidColorBrush x:Key="ActOver" Color="#BFD1F5" />
+          <SolidColorBrush x:Key="OnAct" Color="#0B152C" />
+          <SolidColorBrush x:Key="Bezel" Color="#020306" />
+          <SolidColorBrush x:Key="Key" Color="#2A313B" />
+          <SolidColorBrush x:Key="Warn" Color="#F2A89D" />
+          <StaticResource x:Key="TextControlBackground" ResourceKey="Key" />
+          <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="Key" />
+          <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxBackground" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="Key" />
+          <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="Key" />
+          <StaticResource x:Key="TextControlBorderBrush" ResourceKey="Line" />
+          <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="Line" />
+          <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="Muted" />
+          <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Act" />
+          <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="Act" />
+          <LinearGradientBrush x:Key="Room" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Offset="0.4" Color="#181D25" /><GradientStop Offset="1" Color="#0F141C" />
+          </LinearGradientBrush>
+          <BoxShadows x:Key="ScreenShadow">0 0 0 1 #26A4B4D0, 0 10 16 0 #66000000, 0 26 36 0 #4D000000</BoxShadows>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#253A86" />
+        <ColorPaletteResources x:Key="Dark" Accent="#A6BEEF" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <!-- The window draws its own mark and name, and has nothing to show full screen. -->
+    <Style Selector="WindowDrawnDecorations /template/ :is(Control)#PART_TitleTextPanel">
+      <!-- The theme sets IsVisible itself, which a style cannot override. -->
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="WindowDrawnDecorations /template/ Button#PART_FullScreenButton">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <Style Selector="Button.primary, Button.link, Button.slice">
+      <Setter Property="FocusAdorner" Value="{x:Null}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.primary">
+      <Setter Property="Height" Value="46" />
+      <Setter Property="Padding" Value="24,0" />
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAct}" />
+      <Setter Property="Background" Value="{DynamicResource Act}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="ring" Padding="3" Margin="-5" BorderThickness="2" CornerRadius="14" BorderBrush="Transparent">
+            <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+              <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                VerticalAlignment="Center" HorizontalContentAlignment="Center" />
+            </Border>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.primary:pointerover"><Setter Property="Background" Value="{DynamicResource ActOver}" /></Style>
+    <Style Selector="Button.primary:pressed"><Setter Property="RenderTransform" Value="scale(0.98)" /></Style>
+    <Style Selector="Button.primary:disabled"><Setter Property="Opacity" Value="0.55" /></Style>
+    <Style Selector="Button.primary:focus-visible /template/ Border#ring">
+      <Setter Property="BorderBrush" Value="{DynamicResource Act}" />
+    </Style>
+
+    <Style Selector="Button.link">
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="{DynamicResource Act}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="ring" Background="Transparent" Padding="6,5" Margin="-8,-7" BorderThickness="2" CornerRadius="7" BorderBrush="Transparent">
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.link:pointerover TextBlock, Button.link:pointerover AccessText">
+      <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="Button.link:disabled"><Setter Property="Opacity" Value="0.55" /></Style>
+    <Style Selector="Button.link:focus-visible /template/ Border#ring">
+      <Setter Property="BorderBrush" Value="{DynamicResource Act}" />
+    </Style>
+
+    <Style Selector="Button.second, Button.danger, Button.row, Button.mini"><Setter Property="Cursor" Value="Hand" /></Style>
+    <Style Selector="Button.second, Button.danger">
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+      <Setter Property="Background" Value="{DynamicResource Key}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="{DynamicResource Warn}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.second:pointerover /template/ ContentPresenter, Button.second:pressed /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+      <Setter Property="Background" Value="{DynamicResource Key}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter, Button.danger:pressed /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Warn}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Warn}" />
+    </Style>
+
+    <!-- One computer in the tray panel. The one with the keyboard is filled in. -->
+    <Style Selector="Button.row">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.row.keyboard /template/ ContentPresenter, Button.row:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Key}" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter"><Setter Property="BorderBrush" Value="{DynamicResource Muted}" /></Style>
+    <Style Selector="Button.row"><Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="Transparent" /></Style>
+
+    <Style Selector="Button.mini">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="bezel" Background="{DynamicResource Bezel}" CornerRadius="4" Padding="2" BorderThickness="0">
+            <Border CornerRadius="2" ClipToBounds="True"><ContentPresenter Content="{TemplateBinding Content}" /></Border>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.mini:pointerover /template/ Border#bezel"><Setter Property="Background" Value="{DynamicResource Act}" /></Style>
+
+    <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Medium" /></Style>
+    <Style Selector="TextBlock.help">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="LineHeight" Value="19" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBlock.problem">
+      <Setter Property="IsVisible" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource Warn}" />
+    </Style>
+
+    <Style Selector=":is(ComboBox), NumericUpDown"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+    <Style Selector=":is(ComboBox), TextBox, NumericUpDown">
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="MinHeight" Value="36" />
+    </Style>
+    <Style Selector="TextBox"><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="Padding" Value="11,3,8,5" /></Style>
+
+    <Style Selector="ListBox.sections"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="ListBox.sections > ListBoxItem">
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="ListBox.sections > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Key}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="ListBox.sections > ListBoxItem:selected"><Setter Property="FontWeight" Value="Medium" /></Style>
+
+    <!-- One computer inside an opened screen. The white frame is drawn inside, over any picture. -->
+    <Style Selector="Button.slice">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel>
+            <ContentPresenter Content="{TemplateBinding Content}" />
+            <Border Name="frame" BorderThickness="3" BorderBrush="White" Opacity="0" IsHitTestVisible="False" />
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.slice:pointerover /template/ Border#frame, Button.slice:focus-visible /template/ Border#frame">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Border.key">
+      <Setter Property="Background" Value="{DynamicResource Key}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1,1,1,2" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="8,2" />
+    </Style>
+    <Style Selector="Border.key > TextBlock">
+      <Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Medium" />
+    </Style>
+  </Application.Styles>
+</Application>

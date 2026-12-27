@@ -90,7 +90,7 @@ does not take input away from Windows when the Windows source is selected.
 
 Install Deskflow, then open **Input Link** in Moniswitch. Enter the Windows and
 Linux screen names, select `deskflow-core.exe`, and press **Save + Start**.
-Leave **Start Moniswitch with Windows** enabled if the link and global shortcut
+Enable **Start Moniswitch with Windows** if the link and global shortcut
 should return automatically after a Windows restart.
 
 Use Deskflow `1.26.0` build 167 or newer. Earlier 1.26 builds contain a TLS
@@ -230,6 +230,6 @@ GUI needs it.
 
 1. Start on the Windows monitor input.
 2. Press the configured shortcut. Input and the selected display move to Linux.
-3. Copy a short text value on either side, move control, and paste it on the
-   other side.
+3. Type a few characters and click once on Linux. The clipboard does not follow;
+   see [Clipboard](#clipboard).
 4. Press the shortcut again. Input and video return to Windows.

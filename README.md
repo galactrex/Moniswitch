@@ -5,7 +5,7 @@ Windows, Linux, or Mac.**
 
 [![Latest release](https://img.shields.io/github/v/release/galactrex/Moniswitch?label=release)](https://github.com/galactrex/Moniswitch/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/galactrex/Moniswitch/total)](https://github.com/galactrex/Moniswitch/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 ![Linux](https://img.shields.io/badge/Linux-X11%20%7C%20Wayland-FCC624)
 ![macOS](https://img.shields.io/badge/macOS-experimental-lightgrey)
@@ -142,8 +142,9 @@ See [`docs/LAN-CANVAS.md`](docs/LAN-CANVAS.md).
 
 ## Install and build
 
-Official binaries will be attached to GitHub Releases. Until the first tagged
-release is published, build from source with the .NET 8 SDK:
+Download the Windows ZIP from
+[GitHub Releases](https://github.com/galactrex/Moniswitch/releases/latest), or
+build from source with the .NET 8 SDK:
 
 ```powershell
 dotnet build .\Moniswitch.csproj -c Release
@@ -159,6 +160,22 @@ Create the clean portable Windows bundle and ZIP with:
 The packaging command runs the release privacy gate before it writes the ZIP.
 Build artifacts, local settings, credentials, private network addresses, and
 machine-specific identifiers are rejected.
+
+## The next version
+
+`src/` holds the rewrite: a new Windows interface that draws your monitors as
+they stand on the desk, with the same monitor switching, Input Link and LAN
+Canvas behind it. The plan is one Moniswitch for Windows, Linux, and Mac.
+
+It is not released. Switching to a second computer and back has not been tested
+yet, so use the latest release for daily work. To build it anyway, you need the
+.NET 10 SDK:
+
+```powershell
+dotnet build .\src\Moniswitch.App\Moniswitch.App.csproj
+```
+
+It works on a copy of your settings, and only one Moniswitch can run at a time.
 
 ## Documentation
 
@@ -189,13 +206,19 @@ Moniswitch is authored, maintained, and released by Galactrex. Bug reports and
 feature requests are welcome. The official repository does not accept external
 pull requests or publish third-party builds under the Moniswitch name.
 
-The MIT License still permits forks and modifications. A fork is allowed to be
-a fork. It simply does not become an official release through confidence alone.
+The GNU GPL permits forks and modifications. A distributed fork stays under the
+same license, with its source available. A fork is allowed to be a fork. It
+simply does not become an official release through confidence alone.
 
 ## License
 
 Copyright (c) 2026 Galactrex.
 
-Moniswitch is released under the [MIT License](LICENSE). The license permits use,
-copying, modification, and distribution while requiring the copyright and
-license notice to remain with copies of the software.
+Moniswitch is free software: you can redistribute it and modify it under the
+terms of the [GNU General Public License, version 3](LICENSE), as published by
+the Free Software Foundation. It comes with no warranty, to the extent the law
+permits.
+
+Releases up to and including v0.2.0 were published under the MIT License and
+keep it. Deskflow, Waynergy, Sunshine, and Moonlight are separate programs under
+their own licenses.

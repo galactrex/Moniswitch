@@ -28,6 +28,7 @@ are more useful than a paragraph asking for everything to become automatic.
 
 ## Forks
 
-The MIT License permits forks and modifications as long as its notice remains.
+The GNU GPL, version 3, permits forks and modifications. Anyone who distributes
+one must keep the notices, use the same license, and provide the source.
 Forks and third-party builds are not official Moniswitch releases and must not
 claim endorsement by Galactrex.

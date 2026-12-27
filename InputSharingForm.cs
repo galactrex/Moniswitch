@@ -392,6 +392,12 @@ internal sealed class InputSharingForm : Form
             return;
         }
 
+        if (DeskflowBridge.ScreenNamesConflict(windows, linux, _platform))
+        {
+            SetStatus("THE TWO SCREEN NAMES MUST DIFFER", error: true);
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(executable) || !File.Exists(executable))
         {
             SetStatus("DESKFLOW CORE NOT FOUND", error: true);

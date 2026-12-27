@@ -110,6 +110,102 @@ try
         !freshText.Contains(Environment.MachineName, StringComparison.OrdinalIgnoreCase),
         "fresh settings captured the Windows machine name");
 
+    // Some firmware fills the reserved high byte of VCP 0x60.
+    Require(InputSourceCatalog.DecodeValue(0x11) == 0x11, "a plain input value was misread");
+    Require(Attempt(() => InputSourceCatalog.DecodeValue(0x1111)) == 0x11,
+        "a reserved high byte in one monitor's reply breaks the whole display scan");
+
+    // The saved hotkey display can be asleep or unplugged during a scan.
+    MonitorSnapshot Display(string id, int left) => new(
+        id, id, id, id, id, 1, new Rectangle(left, 0, 1920, 1080), routeInputs, 0x0F, true);
+    var desk = new[] { Display("left", 0), Display("right", 1920) };
+    var primary = desk[0].Bounds;
+    Require(MonitorService.SelectQuickToggle(desk, "right", primary)?.Id == "right",
+        "the saved hotkey display was not selected");
+    Require(MonitorService.SelectQuickToggle(desk, null, primary)?.Id == "left",
+        "first launch did not default to the primary display");
+    Require(MonitorService.SelectQuickToggle([desk[0]], "right", primary) is null,
+        "a missing hotkey display silently moved the shortcut to another monitor");
+
+    // Windows hides key-up events from the hook on the secure desktop
+    // (Ctrl+Alt+Del, UAC), so tracked keys can be left behind.
+    var binding = HotkeyBinding.Default;
+    Func<Keys, bool> nothingHeld = _ => false;
+    Func<Keys, bool> everythingHeld = _ => true;
+    bool Type(ShortcutTracker tracker, Func<Keys, bool>? state, long now, params (Keys Key, bool Down)[] keys) =>
+        keys.Select(item => tracker.Observe(item.Key, item.Down, now, state)).ToArray().Any(fired => fired);
+    (Keys, bool)[] fullPress =
+    [
+        (Keys.LControlKey, true), (Keys.LMenu, true), (Keys.M, true),
+        (Keys.M, false), (Keys.LMenu, false), (Keys.LControlKey, false)
+    ];
+    Require(Type(new ShortcutTracker(binding), everythingHeld, 0, fullPress), "the shortcut did not fire");
+    Require(Type(new ShortcutTracker(binding), null, 0, fullPress),
+        "the return shortcut did not fire while Deskflow consumes keys");
+    var stale = new ShortcutTracker(binding);
+    Type(stale, everythingHeld, 0, (Keys.LControlKey, true), (Keys.LMenu, true));
+    Require(!Type(stale, nothingHeld, 5000, (Keys.M, true), (Keys.M, false),
+            (Keys.LControlKey, true), (Keys.LControlKey, false), (Keys.LMenu, true), (Keys.LMenu, false)),
+        "typing after Ctrl+Alt+Del switched the monitor");
+    var held = new ShortcutTracker(binding);
+    Type(held, everythingHeld, 0, (Keys.LControlKey, true), (Keys.LMenu, true));
+    held.ReleaseStaleKeys(null);
+    Require(held.AnyDown, "held keys were dropped while the key state is unreliable");
+    held.ReleaseStaleKeys(nothingHeld);
+    Require(!held.AnyDown, "keys left behind by Ctrl+Alt+Del block every later route");
+
+    Require(DeskflowBridge.ScreenNamesConflict("My PC", "my-pc", RemotePlatform.Linux),
+        "both computers can be given the same screen name");
+    Require(!DeskflowBridge.ScreenNamesConflict("windows-pc", "linux-pc", RemotePlatform.Linux),
+        "different screen names were rejected");
+
+    // A crash must not leave deskflow-core holding the port and the keyboard.
+    using (var orphan = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+               "ping.exe", "-n 30 127.0.0.1") { CreateNoWindow = true, RedirectStandardOutput = true })!)
+    {
+        try
+        {
+            using (var job = new ChildProcessJob())
+            {
+                Require(job.TryAdd(orphan), "the child process was not tied to Moniswitch");
+                Require(!orphan.HasExited, "the child process stopped early");
+            }
+
+            Require(orphan.WaitForExit(3000), "a child process outlived Moniswitch");
+        }
+        finally
+        {
+            if (!orphan.HasExited) orphan.Kill();
+        }
+    }
+
+    // LAN Canvas was configured but never started, so exit has nothing to stop.
+    var idleCanvasStore = new SettingsStore(Path.Combine(root, "idle-canvas"));
+    idleCanvasStore.Current.LanCanvas.LinuxHost = "192.0.2.1";
+    idleCanvasStore.Current.LanCanvas.LinuxUser = "nobody";
+    using (var idleMonitors = new MonitorService(refreshImmediately: false))
+    {
+        var exitTimer = System.Diagnostics.Stopwatch.StartNew();
+        new LanCanvasController(idleCanvasStore, idleMonitors).Dispose();
+        Require(exitTimer.ElapsedMilliseconds < 1000,
+            "closing Moniswitch waits for an SSH connection that was never needed");
+    }
+
+    // A settings file that cannot be read must survive the next automatic save.
+    var damagedRoot = Path.Combine(root, "damaged-settings");
+    Directory.CreateDirectory(damagedRoot);
+    File.WriteAllText(Path.Combine(damagedRoot, "settings.json"), "{ \"Profiles\": [ broken");
+    new SettingsStore(damagedRoot).Save();
+    Require(
+        Directory.GetFiles(damagedRoot).Any(path => File.ReadAllText(path).Contains("[ broken")),
+        "an unreadable settings file was destroyed by the next save");
+    var nullProfilesRoot = Path.Combine(root, "null-profiles");
+    Directory.CreateDirectory(nullProfilesRoot);
+    File.WriteAllText(Path.Combine(nullProfilesRoot, "settings.json"), "{ \"Profiles\": null }");
+    Require(
+        new SettingsStore(nullProfilesRoot).Current.Profiles is { Count: 0 },
+        "null saved routes were not repaired");
+
     var serverConfig = DeskflowBridge.WriteServerConfiguration(
         root,
         "windows probe",
@@ -126,6 +222,16 @@ try
     Require(coreText.Contains("toFile=false"), "file logging is not disabled");
     Require(coreText.Contains("externalConfig=true"), "external routing config is not enabled");
     Require(coreText.Contains("protocol=barrier"), "Waynergy-compatible protocol is not enabled");
+
+    // Renaming the Windows screen after the first start must reach Deskflow.
+    DeskflowBridge.EnsureCoreSettings(coreSettings, root, "renamed windows", serverConfig);
+    Require(
+        File.ReadAllLines(coreSettings).Count(line => line == "computerName=renamed-windows") == 1 &&
+        !File.ReadAllText(coreSettings).Contains("computerName=windows-probe"),
+        "a renamed Windows screen kept its old name in Deskflow.conf");
+    File.Delete(Path.Combine(root, "tls", "deskflow.pem"));
+    DeskflowBridge.EnsureCoreSettings(coreSettings, root, "renamed windows", serverConfig);
+    Require(File.Exists(Path.Combine(root, "tls", "deskflow.pem")), "a missing TLS identity was not recreated");
 
     var legacyCoreSettings = Path.Combine(root, "legacy-deskflow.conf");
     File.WriteAllText(
@@ -262,6 +368,12 @@ try
 finally
 {
     Directory.Delete(root, recursive: true);
+}
+
+static byte? Attempt(Func<byte> read)
+{
+    try { return read(); }
+    catch (OverflowException) { return null; }
 }
 
 static void Require(bool condition, string message)

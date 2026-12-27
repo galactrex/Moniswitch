@@ -15,6 +15,8 @@ internal sealed class SettingsForm : Form
     private readonly ComboBox _quickInputB;
     private readonly Button _hotkeyButton;
     private readonly Button _applyButton;
+    private readonly Label _sourceALabel = UiTheme.ControlLabel("Source A");
+    private readonly Label _sourceBLabel = UiTheme.ControlLabel("Source B");
     private Button _inputButton = null!;
     private Button _privacyButton = null!;
     private readonly Dictionary<string, MonitorCard> _cards = [];
@@ -114,11 +116,12 @@ internal sealed class SettingsForm : Form
         refreshButton.Size = new Size(82, 36);
         refreshButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         refreshButton.Click += async (_, _) => await RefreshMonitorsAsync();
-        monitorHeader.Resize += (_, _) =>
-        {
+        void PositionRefreshButton() =>
             refreshButton.Location = new Point(monitorHeader.ClientSize.Width - refreshButton.Width - 14, 12);
-        };
+
+        monitorHeader.Resize += (_, _) => PositionRefreshButton();
         monitorHeader.Controls.AddRange([monitorTitle, _monitorSummary, refreshButton]);
+        PositionRefreshButton();
 
         _monitorList = new FlowLayoutPanel
         {
@@ -331,6 +334,7 @@ internal sealed class SettingsForm : Form
         _inputStatusText = status;
         _inputStatusError = error;
         RefreshInputButton(error);
+        RefreshSourceLabels();
         _inputSharingForm?.SetStatus(
             status,
             success: _settingsStore.Current.InputSharing.Enabled && !error,
@@ -513,20 +517,24 @@ internal sealed class SettingsForm : Form
         pair.RowStyles.Add(new RowStyle(SizeType.Absolute, 19));
         pair.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var sourceA = UiTheme.ControlLabel(
-            _settingsStore.Current.InputSharing.Enabled ? "Source A / Windows" : "Source A");
-        var sourceB = UiTheme.ControlLabel(
-            _settingsStore.Current.InputSharing.Enabled
-                ? $"Source B / {RemotePlatformText.Name(_settingsStore.Current.InputSharing.RemotePlatform)}"
-                : "Source B");
-        sourceB.Margin = new Padding(5, 0, 0, 0);
+        RefreshSourceLabels();
+        _sourceBLabel.Margin = new Padding(5, 0, 0, 0);
         _quickInputA.Margin = new Padding(0, 0, 5, 0);
         _quickInputB.Margin = new Padding(5, 0, 0, 0);
-        pair.Controls.Add(sourceA, 0, 0);
-        pair.Controls.Add(sourceB, 1, 0);
+        pair.Controls.Add(_sourceALabel, 0, 0);
+        pair.Controls.Add(_sourceBLabel, 1, 0);
         pair.Controls.Add(_quickInputA, 0, 1);
         pair.Controls.Add(_quickInputB, 1, 1);
         return pair;
+    }
+
+    private void RefreshSourceLabels()
+    {
+        var sharing = _settingsStore.Current.InputSharing;
+        _sourceALabel.Text = (sharing.Enabled ? "Source A / Windows" : "Source A").ToUpperInvariant();
+        _sourceBLabel.Text = (sharing.Enabled
+            ? $"Source B / {RemotePlatformText.Name(sharing.RemotePlatform)}"
+            : "Source B").ToUpperInvariant();
     }
 
     private void BeginHotkeyCapture()
@@ -607,7 +615,11 @@ internal sealed class SettingsForm : Form
                     _quickMonitor.Items[index] is MonitorChoice choice &&
                     choice.Id == _settingsStore.Current.QuickToggleMonitorId,
                     -1);
-            if (targetIndex < 0 && _quickMonitor.Items.Count > 0)
+            // A saved display that is only asleep or unplugged keeps its route;
+            // selecting another one here would overwrite it.
+            if (targetIndex < 0 &&
+                _quickMonitor.Items.Count > 0 &&
+                string.IsNullOrEmpty(_settingsStore.Current.QuickToggleMonitorId))
             {
                 targetIndex = 0;
             }
@@ -621,7 +633,16 @@ internal sealed class SettingsForm : Form
         }
 
         SaveQuickSwitch();
+        if (HotkeyDisplayMissing)
+        {
+            SetStatus("HOTKEY DISPLAY NOT FOUND / SCAN OR CHOOSE ANOTHER", error: true);
+        }
     }
+
+    private bool HotkeyDisplayMissing =>
+        _cards.Count > 0 &&
+        _quickMonitor.SelectedIndex < 0 &&
+        !string.IsNullOrEmpty(_settingsStore.Current.QuickToggleMonitorId);
 
     private void QuickMonitorChanged()
     {
@@ -922,7 +943,11 @@ internal sealed class SettingsForm : Form
         {
             await _monitorService.RefreshAsync();
             LoadMonitors();
-            SetStatus("SCAN COMPLETE", success: true);
+            if (!HotkeyDisplayMissing)
+            {
+                SetStatus("SCAN COMPLETE", success: true);
+            }
+
             ConfigurationChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)

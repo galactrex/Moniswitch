@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Moniswitch.App</RootNamespace>
+    <AssemblyName>Moniswitch</AssemblyName>
+    <ApplicationIcon>Assets\Moniswitch.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The window is always built by code that hands it a controller. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <ProjectReference Include="..\Moniswitch.Core\Moniswitch.Core.csproj" />
+    <ProjectReference Include="..\Moniswitch.Windows\Moniswitch.Windows.csproj" />
+    <InternalsVisibleTo Include="Moniswitch.App.Tests" />
+  </ItemGroup>
+</Project>

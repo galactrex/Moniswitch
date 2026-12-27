@@ -151,6 +151,13 @@ internal static partial class DeskflowBridge
         }
     }
 
+    public static bool ScreenNamesConflict(string windowsName, string remoteName, RemotePlatform platform) =>
+        // Deskflow compares screen names without case and refuses duplicates.
+        string.Equals(
+            SanitizeScreenName(windowsName, "windows-pc"),
+            SanitizeScreenName(remoteName, RemotePlatformText.DefaultScreenName(platform)),
+            StringComparison.OrdinalIgnoreCase);
+
     private static string SanitizeScreenName(string value, string fallback)
     {
         var sanitized = UnsafeScreenNameCharacters().Replace(value.Trim(), "-");
@@ -163,11 +170,6 @@ internal static partial class DeskflowBridge
         string windowsScreenName,
         string serverConfiguration)
     {
-        if (File.Exists(coreSettings))
-        {
-            return;
-        }
-
         var tlsDirectory = Path.Combine(deskflowDirectory, "tls");
         var certificatePath = Path.Combine(tlsDirectory, "deskflow.pem");
         Directory.CreateDirectory(tlsDirectory);
@@ -177,6 +179,14 @@ internal static partial class DeskflowBridge
         }
 
         var windows = SanitizeScreenName(windowsScreenName, "windows-pc");
+        if (File.Exists(coreSettings))
+        {
+            // Deskflow exits when its own name is missing from the screen list,
+            // so a renamed Windows screen has to be updated here as well.
+            SetCoreComputerName(coreSettings, windows);
+            return;
+        }
+
         var certificate = IniPath(certificatePath);
         var serverConfig = IniPath(serverConfiguration);
         var logPath = IniPath(Path.Combine(deskflowDirectory, "deskflow-server.log"));
@@ -213,6 +223,43 @@ internal static partial class DeskflowBridge
         text.AppendLine($"externalConfigFile={serverConfig}");
         text.AppendLine("protocol=barrier");
         File.WriteAllText(coreSettings, text.ToString());
+    }
+
+    private static void SetCoreComputerName(string path, string name)
+    {
+        var lines = File.ReadAllLines(path).ToList();
+        var expected = $"computerName={name}";
+        var section = lines.FindIndex(line =>
+            string.Equals(line.Trim(), "[core]", StringComparison.OrdinalIgnoreCase));
+        if (section < 0)
+        {
+            lines.AddRange([string.Empty, "[core]", expected]);
+            File.WriteAllLines(path, lines);
+            return;
+        }
+
+        var end = lines.FindIndex(section + 1, line => line.TrimStart().StartsWith('['));
+        if (end < 0)
+        {
+            end = lines.Count;
+        }
+
+        var index = lines.FindIndex(section + 1, end - section - 1, line =>
+            line.TrimStart().StartsWith("computerName=", StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+        {
+            lines.Insert(section + 1, expected);
+        }
+        else if (string.Equals(lines[index].Trim(), expected, StringComparison.Ordinal))
+        {
+            return;
+        }
+        else
+        {
+            lines[index] = expected;
+        }
+
+        File.WriteAllLines(path, lines);
     }
 
     private static void WriteCertificate(string path)
@@ -394,6 +441,9 @@ internal sealed class DeskflowServerController : IDisposable
     private const uint KeyEventKeyUp = 0x0002;
     private const ushort VirtualKeyF23 = 0x86;
     private const ushort VirtualKeyF24 = 0x87;
+    // Held for the life of the app: Windows ends deskflow-core with Moniswitch,
+    // even after a crash. An orphan would keep the port and the keyboard.
+    private static readonly ChildProcessJob ServerJob = new();
     private readonly Process? _process;
     private readonly bool _ownsProcess;
     private IPEndPoint? _connectedClient;
@@ -590,21 +640,25 @@ internal sealed class DeskflowServerController : IDisposable
     {
         foreach (var process in Process.GetProcessesByName("deskflow-core"))
         {
+            string? runningPath = null;
             try
             {
-                if (string.Equals(process.MainModule?.FileName, executable, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException(
-                        "Close the existing Deskflow server, then restart input sharing so the correct handoff configuration can load.");
-                }
+                runningPath = process.MainModule?.FileName;
             }
-            catch (System.ComponentModel.Win32Exception)
+            catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
             {
-                // Processes owned by another account may not expose their image path.
+                // Processes owned by another account may not expose their image
+                // path, and a stopping process can exit during the check.
             }
             finally
             {
                 process.Dispose();
+            }
+
+            if (string.Equals(runningPath, executable, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Close the existing Deskflow server, then restart input sharing so the correct handoff configuration can load.");
             }
         }
 
@@ -639,6 +693,8 @@ internal sealed class DeskflowServerController : IDisposable
         processStarted.OutputDataReceived += (_, args) => controller.ObserveStatus(args.Data);
         processStarted.ErrorDataReceived += (_, args) => controller.ObserveStatus(args.Data);
         if (!processStarted.Start()) throw new InvalidOperationException("Deskflow did not start.");
+        // Without the job Deskflow still works and still stops on a normal exit.
+        _ = ServerJob.TryAdd(processStarted);
         processStarted.BeginOutputReadLine();
         processStarted.BeginErrorReadLine();
         return controller;

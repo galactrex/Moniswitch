@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Galactrex
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 
 #define _GNU_SOURCE
 
