@@ -10,7 +10,7 @@ Windows, Linux, or Mac.**
 ![Linux](https://img.shields.io/badge/Linux-X11%20%7C%20Wayland-FCC624)
 ![macOS](https://img.shields.io/badge/macOS-experimental-lightgrey)
 
-Website: [galactrex.com/products/moniswitch](https://galactrex.com/products/moniswitch/) · Guide: [switch monitor input without the buttons](https://galactrex.com/docs/switch-monitor-input-without-buttons/)
+**[Try the switch in your browser](https://galactrex.com/products/moniswitch/)** on the product page, no install needed. Guide: [switch monitor input without the buttons](https://galactrex.com/docs/switch-monitor-input-without-buttons/)
 
 Moniswitch is a free, open-source software KVM and DDC/CI monitor input
 switcher. It runs on Windows, moves each monitor between HDMI, DisplayPort,
