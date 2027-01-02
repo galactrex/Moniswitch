@@ -179,12 +179,19 @@ dotnet build .\src\Moniswitch.App\Moniswitch.App.csproj
 
 It works on a copy of your settings, and only one Moniswitch can run at a time.
 
+On Linux and Mac the new version shows your monitors, changes their inputs and
+can send your keyboard and mouse to the other computer. The Linux and Mac
+packages are previews: [`docs/LINUX.md`](docs/LINUX.md) and
+[`docs/MACOS.md`](docs/MACOS.md#the-mac-app-preview) say what works. Build them
+with `packaging/linux/build.sh` and `packaging/macos/build.sh`.
+
 ## Documentation
 
 - [Getting started](docs/GETTING-STARTED.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Windows-Linux input sharing](docs/INPUT-SHARING.md)
 - [Windows-Mac input sharing](docs/MACOS.md)
+- [Moniswitch on Linux (preview)](docs/LINUX.md)
 - [LAN Canvas](docs/LAN-CANVAS.md)
 - [Runtime footprint](docs/PERFORMANCE.md)
 - [Privacy boundary](PRIVACY.md)

@@ -25,6 +25,9 @@ public interface IInputLink
     bool IsClientStable { get; }
     bool IsRemoteActive { get; }
 
+    /// <summary>False when the keyboard may only leave again after someone asks for it.</summary>
+    bool MayRecover => true;
+
     /// <summary>Why the link cannot start, or null when nothing is wrong.</summary>
     string? Problem { get; }
 
@@ -43,13 +46,37 @@ public interface IShortcutGuard
     void SetBinding(HotkeyBinding binding);
 }
 
+/// <summary>What this build can do on the system it runs on.</summary>
+/// <param name="ListensForShortcut">False where the desktop has to start the swap.</param>
+/// <param name="UsesDeskflow">False where Moniswitch sends the keyboard itself.</param>
+public sealed record DeskFeatures(bool ListensForShortcut = true, bool UsesDeskflow = true);
+
+/// <summary>A computer that wants to receive the keyboard and is not allowed to yet.</summary>
+public sealed record Applicant(string Name, string Pin);
+
+/// <summary>Decides which computer may receive the keyboard, where Moniswitch sends it itself.</summary>
+public interface IDoorkeeper
+{
+    Applicant? Applicant { get; }
+
+    /// <summary>Lets this computer in, and no other from now on.</summary>
+    void Allow(Applicant applicant);
+}
+
 /// <summary>What Settings needs from the operating system.</summary>
 public interface ISystemSettings
 {
+    /// <summary>What the person is asked, in the words of this system.</summary>
+    string StartupLabel { get; }
+
     /// <summary>Why starting with the computer is not possible, or null when it is.</summary>
     string? StartupProblem { get; }
 
     void SetStartup(bool enabled);
+
+    /// <summary>What a shortcut in the desktop's own settings has to run, or null when Moniswitch listens itself.</summary>
+    string? SwapCommand { get; }
+
     string? FindDeskflow();
 
     /// <summary>What the other computer uses to recognise this one, or null before the link first ran.</summary>

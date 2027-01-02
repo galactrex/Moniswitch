@@ -46,8 +46,8 @@
 
     <Border Grid.Row="3" Margin="40,0,40,26" Padding="0,18,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" MinHeight="36">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-          <Border Name="KeyboardThumb" Width="58" Height="36" CornerRadius="5" ClipToBounds="True" />
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Name="KeyboardThumb" Margin="0,0,14,0" Width="58" Height="36" CornerRadius="5" ClipToBounds="True" />
           <TextBlock Name="KeyboardText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" />
         </Grid>
         <StackPanel Name="Shortcut" Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">

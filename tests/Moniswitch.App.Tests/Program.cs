@@ -6,11 +6,13 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Moniswitch.App;
+using Moniswitch.Core;
 using Moniswitch.App.Tests;
 using Moniswitch.Core.Tests;
 using static Moniswitch.Core.Tests.Checks;
@@ -236,6 +238,16 @@ if (args is ["--pictures", var folder])
     await Tray("t1-panel");
     await Tray("t2-panel-dark-away", dark: true, act: async desk => await desk.Controller.MoveAllAsync("other"));
     await Tray("t3-panel-none", none);
+    await Picture("u1-desk", new FakeDesk(unix: true));
+    await Page("u2-general", SettingsSection.General, new FakeDesk(unix: true));
+    await Page("u2-general-small-dark", SettingsSection.General, new FakeDesk(unix: true, isPrivate: true), 720, 480, dark: true);
+    await Page("u3-keyboard", SettingsSection.Keyboard, new FakeDesk(unix: true));
+    await Page("u3-keyboard-asking", SettingsSection.Keyboard, new FakeDesk(sharing: true, unix: true)
+        { OtherIsOn = false, Applicant = new Applicant("studio-pc", "SHA256:" + string.Concat(Enumerable.Repeat("3FA9C2D481", 7))[..64]) });
+    await Page("u3-keyboard-small-dark", SettingsSection.Keyboard, new FakeDesk(sharing: true, unix: true, isPrivate: true)
+        { Problem = "This desktop does not let Moniswitch hold the keyboard. Hyprland, Sway, KDE and X11 do" }, 720, 480, dark: true);
+    await Page("u2-general-sharing", SettingsSection.General, new FakeDesk(sharing: true, unix: true));
+    await Tray("u4-panel", new FakeDesk(unix: true));
     return 0;
 }
 
@@ -592,6 +604,77 @@ return await RunAsync(
         desk.Store.Current.PrivacyView = true;
         text = TrayMenu.Describe(TrayMenu.Build(desk.Controller, desk, new TrayActions(() => { }, _ => { }, () => { })));
         True(!text.Contains("P2419H") && !text.Contains("Everything here"), "private view shows names");
+    })),
+    new("without keyboard sharing nothing claims to know where the keyboard is", () => Ui(async () =>
+    {
+        var (desk, window) = await Open(new FakeDesk(unix: true));
+        Equal("From here only the picture moves. Your keyboard and mouse stay where they are.", Text(window, "KeyboardText"));
+        True(!window.FindControl<Border>("KeyboardThumb")!.IsVisible, "a computer is shown as having the keyboard");
+        True(!window.FindControl<StackPanel>("Shortcut")!.IsVisible, "a shortcut is promised that nobody listens for");
+        window.Close();
+
+        var (_, panel) = await OpenPanel(new FakeDesk(unix: true));
+        True(!panel.GetVisualDescendants().OfType<Button>().Any(item => item.Classes.Contains("keyboard")), "the panel names a holder");
+        panel.Close();
+
+        var text = TrayMenu.Describe(TrayMenu.Build(desk.Controller, null, new TrayActions(() => { }, _ => { }, () => { })));
+        True(text.Contains("Swap the main screen|") && !text.Contains("LAN Canvas"), text);
+    })),
+    new("where the desktop listens, Settings gives the command for it", () => Ui(async () =>
+    {
+        var (_, window) = await OpenSettings(SettingsSection.General, new FakeDesk(unix: true));
+        True(!Get<Button>(window, "Record").IsEffectivelyVisible, "a shortcut could be recorded");
+        Equal("'/opt/moniswitch/Moniswitch' --swap", Get<TextBox>(window, "SwapCommand").Text);
+        Click(window, Get<Button>(window, "CopyCommand"));
+        Equal("Copied", Get<Button>(window, "CopyCommand").Content as string);
+        Equal("Open when I log in", Get<CheckBox>(window, "Startup").Content as string);
+        window.Show(SettingsSection.Keyboard);
+        Settle();
+        True(Get<Button>(window, "Save").IsEffectivelyVisible, "sharing cannot be turned on");
+        True(!Get<TextBox>(window, "Deskflow").IsEffectivelyVisible, "it asks for a program it does not use");
+        window.Close();
+    })),
+    new("a Linux PC or Mac can send its keyboard, and only to a computer someone allowed", () => Ui(async () =>
+    {
+        var (desk, window) = await OpenSettings(SettingsSection.Keyboard, new FakeDesk(unix: true));
+        Get<RadioButton>(window, "Windows").IsChecked = true;
+        Click(window, Get<Button>(window, "Save"));
+        True(desk.Store.Current.InputSharing is { Enabled: true, RemotePlatform: RemotePlatform.Windows }, "sharing did not turn on");
+        True(!Get<StackPanel>(window, "Asking").IsVisible, "nobody asked yet");
+        var asking = new Applicant("studio-pc", "SHA256:AB12");
+        desk.Applicant = asking;
+        desk.Controller.ShowLink();
+        Settle();
+        True(Words(window).Contains("studio-pc wants your keyboard") && Words(window).Contains("SHA256:AB12"), Words(window));
+        // Someone else asks between the look and the click.
+        desk.Applicant = new Applicant("stranger", "SHA256:FFFF");
+        Click(window, Get<Button>(window, "Allow"));
+        Equal(asking, desk.Allowed);
+        window.Show(SettingsSection.General);
+        Settle();
+        True(Get<Button>(window, "Record").IsEffectivelyVisible, "the way back cannot be chosen");
+        window.Close();
+    })),
+    new("private view covers the folder in the command, and Copy still gives it", () => Ui(async () =>
+    {
+        var (desk, window) = await OpenSettings(SettingsSection.General, new FakeDesk(unix: true, isPrivate: true));
+        Equal('•', Get<TextBox>(window, "SwapCommand").PasswordChar);
+        Click(window, Get<Button>(window, "CopyCommand"));
+        Equal("'/opt/moniswitch/Moniswitch' --swap", await window.Clipboard!.TryGetTextAsync());
+        desk.Settings.SetPrivateView(false);
+        Settle();
+        Equal(default, Get<TextBox>(window, "SwapCommand").PasswordChar);
+        window.Close();
+    })),
+    new("Settings leaves out LAN Canvas where there is none", () => Ui(async () =>
+    {
+        var desk = new FakeDesk(unix: true);
+        var window = new SettingsWindow(desk.Settings, null);
+        window.Show(SettingsSection.Routes);
+        Settle();
+        Equal(3, Get<ListBox>(window, "Sections").Items.Count);
+        window.Close();
+        await Task.CompletedTask;
     }))
 ]);
 

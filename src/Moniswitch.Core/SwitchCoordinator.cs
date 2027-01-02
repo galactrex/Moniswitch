@@ -112,7 +112,7 @@ public sealed class SwitchCoordinator(
         {
             var shown = monitors.Monitors.FirstOrDefault(item => item.Id == Settings.QuickToggleMonitorId)?.CurrentInput;
             if (Settings.QuickToggleInputB is not { } remote || shown != remote ||
-                !link.IsClientStable || link.IsRemoteActive || !shortcut.IsRegistered)
+                !link.IsClientStable || !link.MayRecover || link.IsRemoteActive || !shortcut.IsRegistered)
             {
                 return;
             }

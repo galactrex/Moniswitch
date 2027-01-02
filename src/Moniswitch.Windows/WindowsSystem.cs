@@ -9,6 +9,8 @@ namespace Moniswitch.Windows;
 /// <param name="startupProblem">Set while another Moniswitch owns the start-up entry.</param>
 public sealed class WindowsSystem(string deskflowRoot, string? startupProblem) : ISystemSettings
 {
+    public string StartupLabel => "Start with Windows";
+    public string? SwapCommand => null;
     public string? StartupProblem => startupProblem;
     public string? LinkPin => DeskflowBridge.TryGetServerFingerprint(deskflowRoot) is { } pin ? $"SHA256:{pin}" : null;
     public string? FindDeskflow() => DeskflowBridge.FindExecutable();

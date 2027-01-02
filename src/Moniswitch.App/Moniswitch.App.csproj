@@ -15,6 +15,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <ProjectReference Include="..\Moniswitch.Core\Moniswitch.Core.csproj" />
+    <ProjectReference Include="..\Moniswitch.Unix\Moniswitch.Unix.csproj" />
     <ProjectReference Include="..\Moniswitch.Windows\Moniswitch.Windows.csproj" />
     <InternalsVisibleTo Include="Moniswitch.App.Tests" />
   </ItemGroup>

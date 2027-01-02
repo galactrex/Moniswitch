@@ -3,8 +3,18 @@
              xmlns:local="using:Moniswitch.App"
              x:Class="Moniswitch.App.GeneralPage">
   <StackPanel Spacing="30">
-    <StackPanel Spacing="6">
-      <TextBlock Classes="label" Text="Shortcut" />
+    <StackPanel Name="DesktopListens" Spacing="6">
+      <TextBlock Name="CommandLabel" Classes="label" Text="Shortcut" />
+      <TextBlock Classes="help" Text="Add a shortcut in your desktop's own keyboard settings and let it run this command. It swaps the main screen, and your keyboard goes with it when sharing is on." />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBox Name="SwapCommand" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding #CommandLabel}" />
+        <Button Name="CopyCommand" Grid.Column="1" Classes="second" AutomationProperties.LiveSetting="Polite">Copy</Button>
+      </Grid>
+    </StackPanel>
+
+    <StackPanel Name="MoniswitchListens" Spacing="6">
+      <TextBlock Name="ShortcutLabel" Classes="label" Text="Shortcut" />
+      <TextBlock Name="ShortcutHelp" Classes="help" Text="Choose the same keys as in your desktop's settings. While the other computer has your keyboard, Moniswitch listens for them itself." />
       <StackPanel Orientation="Horizontal" Spacing="18">
         <StackPanel Name="ShortcutKeys" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" />
         <Button Name="Record" Classes="second">Change shortcut</Button>
@@ -47,7 +57,7 @@
 
     <StackPanel Spacing="18">
       <StackPanel Spacing="2">
-        <CheckBox Name="Startup">Start with Windows</CheckBox>
+        <CheckBox Name="Startup" />
         <TextBlock Name="StartupHelp" Classes="help" Margin="28,0,0,0" />
       </StackPanel>
       <StackPanel Spacing="2">

@@ -23,7 +23,10 @@ public sealed partial class App : Application
     internal static ILanCanvas? Canvas { get; set; }
     internal static Pictures Pictures { get; set; } = new(() => null);
 
-    /// <summary>True when Windows started the app, so nobody is waiting for a window.</summary>
+    /// <summary>True when the shortcut in the desktop's settings started the app.</summary>
+    internal static bool SwapsAtStart { get; set; }
+
+    /// <summary>True when the system started the app, so nobody is waiting for a window.</summary>
     internal static bool StartsHidden { get; set; }
 
     public MainWindow? Window { get; private set; }
@@ -59,6 +62,18 @@ public sealed partial class App : Application
                 canvas.Changed += () => Dispatcher.UIThread.Post(() => RenderTray(desk, desktop));
             }
 
+            if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
+            {
+                // A click on the Mac's Dock icon. macOS does not start a second copy.
+                activatable.Activated += (_, args) =>
+                {
+                    if (args.Kind == ActivationKind.Reopen)
+                    {
+                        ShowWindow();
+                    }
+                };
+            }
+
             Dispatcher.UIThread.UnhandledException += (_, args) =>
             {
                 // This app holds the shortcut that brings the keyboard back, so
@@ -79,6 +94,11 @@ public sealed partial class App : Application
             }
 
             _ = desk.RefreshAsync();
+            if (SwapsAtStart)
+            {
+                // Waits for the scan.
+                _ = desk.ToggleAsync();
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -102,7 +122,7 @@ public sealed partial class App : Application
 
     public void ShowSettings(SettingsSection section = SettingsSection.General)
     {
-        if (Settings is null || Canvas is null)
+        if (Settings is null)
         {
             return;
         }

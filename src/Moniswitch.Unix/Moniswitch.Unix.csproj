@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Moniswitch.Unix</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Moniswitch.Unix.Tests" />
+    <ProjectReference Include="..\Moniswitch.Core\Moniswitch.Core.csproj" />
+  </ItemGroup>
+</Project>

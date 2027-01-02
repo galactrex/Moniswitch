@@ -10,13 +10,13 @@ internal sealed class Desk
 {
     private readonly List<string> _log = [];
 
-    public Desk(byte shown = 15, SettingsStore? store = null)
+    public Desk(byte shown = 15, SettingsStore? store = null, DeskFeatures? features = null)
     {
         Store = store ?? SettingsTests.Linked();
         Monitors = new FakeMonitors(_log, shown);
         Link = new FakeLink(_log);
         Coordinator = new SwitchCoordinator(Monitors, Store, Link, Shortcut);
-        Controller = new DeskController(Monitors, Store, Link, Coordinator);
+        Controller = new DeskController(Monitors, Store, Link, Coordinator, features);
         Settings = new SettingsController(Controller, Store, Coordinator, Link, Shortcut, System);
     }
 
@@ -95,6 +95,7 @@ internal sealed class FakeLink(List<string> log) : IInputLink
     public bool Connected { get; set; } = true;
     public Exception? TargetError { get; set; }
     public bool IsRunning { get; set; } = true;
+    public bool MayRecover { get; set; } = true;
     public bool IsClientStable => Connected;
     public bool IsRemoteActive { get; private set; }
     public string? Problem { get; set; }
@@ -148,7 +149,10 @@ internal sealed class FakeSystem : ISystemSettings
     public string? Deskflow { get; set; } = "deskflow-core.exe";
     public bool? Startup { get; private set; }
     public string? StartupProblem => null;
+    public string StartupLabel => "Start with Windows";
+    public string? SwapCommand => null;
     public string? LinkPin => null;
-    public void SetStartup(bool enabled) => Startup = enabled;
+    public string? StartupError { get; set; }
+    public void SetStartup(bool enabled) => Startup = StartupError is null ? enabled : throw new UnauthorizedAccessException(StartupError);
     public string? FindDeskflow() => Deskflow;
 }

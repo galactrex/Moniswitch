@@ -21,6 +21,19 @@ public static class SettingsControllerTests
             Equal("Ctrl + Shift + F1", Saved(desk).Hotkey.ToBinding().DisplayText);
             Equal(1, shown);
         }),
+        new("the start-up entry is written again when the setting is on, and a failure is told", async () =>
+        {
+            var desk = new Desk();
+            desk.Settings.RestoreStartup();
+            Equal(null, desk.System.Startup);
+            desk.Store.Current.InputSharing.StartWithWindows = true;
+            desk.Settings.RestoreStartup();
+            Equal(true, desk.System.Startup);
+            desk.System.StartupError = "no access";
+            desk.Settings.RestoreStartup();
+            await desk.Controller.RefreshAsync();
+            True(desk.Controller.Notice?.Text.Contains("no access") == true, "nobody was told");
+        }),
         new("a shortcut that typing could trigger is refused", () =>
         {
             var desk = new Desk();
@@ -109,6 +122,29 @@ public static class SettingsControllerTests
             True(await desk.Settings.SaveLinkAsync(Link) is not null, "no Deskflow");
             Equal("", desk.Log);
             Equal("box", desk.Store.Current.InputSharing.LinuxScreenName);
+        }),
+        new("without Deskflow nobody has to fill in names or a program", async () =>
+        {
+            var desk = new Desk(store: SettingsTests.Unlinked(), features: new DeskFeatures(UsesDeskflow: false));
+            desk.System.Deskflow = null;
+            True(!desk.Controller.KnowsKeyboard, "a receiver cannot know who has the keyboard");
+            Equal(null, await desk.Settings.SaveLinkAsync(new LinkForm(RemotePlatform.Windows, "", "", "", true)));
+            Equal("True Windows Windows PC", $"{Saved(desk).InputSharing.Enabled} {Saved(desk).InputSharing.RemotePlatform} {Saved(desk).OtherComputer.Name}");
+            Equal("box", Saved(desk).InputSharing.LinuxScreenName);
+            True(desk.Controller.KnowsKeyboard, "the sender knows");
+        }),
+        new("the keyboard does not go back by itself after someone took it home", async () =>
+        {
+            var desk = new Desk();
+            await desk.Controller.RefreshAsync();
+            await desk.Controller.SwitchAsync("main", 17);
+            desk.Link.Reconnect();
+            desk.Link.MayRecover = false;
+            await desk.Controller.TickAsync();
+            True(!desk.Link.IsRemoteActive, "it left again");
+            desk.Link.MayRecover = true;
+            await desk.Controller.TickAsync();
+            True(desk.Link.IsRemoteActive, "a short drop is no longer repaired");
         }),
         new("what stops the link is said", async () =>
         {

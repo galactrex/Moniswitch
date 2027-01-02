@@ -5,7 +5,14 @@
     <StackPanel Spacing="6">
       <TextBlock Text="Use one keyboard and mouse for both computers" FontSize="21" FontWeight="Medium" TextWrapping="Wrap" />
       <TextBlock Name="State" TextWrapping="Wrap" LineHeight="22" />
-      <TextBlock Classes="help" Text="Moniswitch runs Deskflow, a separate free program, to carry your typing over your network." />
+      <TextBlock Name="How" Classes="help" />
+    </StackPanel>
+
+    <StackPanel Name="Asking" Spacing="6">
+      <TextBlock Name="AskingTitle" Classes="label" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock Classes="help" Text="Allow it only if you just connected it yourself. Everything you type while it has your keyboard goes there. It replaces a computer you allowed before." />
+      <TextBlock Name="AskingPin" Classes="help" TextWrapping="Wrap" />
+      <Button Name="Allow" Classes="second" Margin="0,4,0,0">Allow this computer</Button>
     </StackPanel>
 
     <StackPanel Spacing="8">
@@ -13,11 +20,12 @@
       <StackPanel Orientation="Horizontal" Spacing="26">
         <RadioButton Name="Linux" GroupName="Platform">Linux</RadioButton>
         <RadioButton Name="Mac" GroupName="Platform">macOS</RadioButton>
+        <RadioButton Name="Windows" GroupName="Platform">Windows</RadioButton>
       </StackPanel>
-      <CheckBox Name="CtrlIsCommand">Ctrl works as Command on the Mac</CheckBox>
+      <CheckBox Name="CtrlIsCommand" />
     </StackPanel>
 
-    <StackPanel Spacing="6">
+    <StackPanel Name="Names" Spacing="6">
       <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
         <StackPanel Spacing="6">
           <TextBlock Name="ThisLabel" Classes="label" Text="Link name of this computer" />
@@ -31,7 +39,7 @@
       <TextBlock Classes="help" Text="The other computer has to use the same name for itself." />
     </StackPanel>
 
-    <StackPanel Spacing="6">
+    <StackPanel Name="Program" Spacing="6">
       <TextBlock Name="DeskflowLabel" Classes="label" Text="Deskflow" />
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
         <TextBox Name="Deskflow" AutomationProperties.LabeledBy="{Binding #DeskflowLabel}" />
@@ -50,7 +58,7 @@
 
     <StackPanel Spacing="6">
       <TextBlock Classes="label" Text="Pin of this computer" />
-      <TextBlock Classes="help" Text="The other computer uses this to check that it is talking to this PC. It needs the pin once." />
+      <TextBlock Classes="help" Text="The other computer uses this to check that it is talking to this one. It needs the pin once." />
       <StackPanel Orientation="Horizontal" Spacing="14">
         <Button Name="CopyPin" Classes="second">Copy pin</Button>
         <TextBlock Name="PinState" Classes="help" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />

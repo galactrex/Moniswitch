@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Moniswitch.Core;
 
@@ -27,6 +28,18 @@ public sealed partial class GeneralPage : SettingsPage
     public GeneralPage(SettingsController settings) : base(settings)
     {
         InitializeComponent();
+        DesktopListens.IsVisible = ShortcutHelp.IsVisible = !Desk.Features.ListensForShortcut;
+        ShortcutLabel.Text = Desk.Features.ListensForShortcut ? "Shortcut" : "Shortcut to come back";
+        SwapCommand.Text = settings.System.SwapCommand;
+        CopyCommand.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(SwapCommand.Text);
+                CopyCommand.Content = "Copied";
+            }
+        };
+        Startup.Content = settings.System.StartupLabel;
         Record.Click += (_, _) => SetRecording(!Desk.IsRecordingShortcut);
         Record.AddHandler(KeyDownEvent, RecordKey, RoutingStrategies.Tunnel);
         Record.LostFocus += (_, _) => SetRecording(false);
@@ -74,6 +87,7 @@ public sealed partial class GeneralPage : SettingsPage
     protected override void Render()
     {
         var settings = Current;
+        MoniswitchListens.IsVisible = Desk.Features.ListensForShortcut || settings.InputSharing.Enabled;
         Shared.ShowKeys(ShortcutKeys, settings.Hotkey.ToBinding());
 
         var screens = Desk.Screens.Where(item => item.Answers && item.Choices.Count > 1).ToArray();
@@ -101,6 +115,8 @@ public sealed partial class GeneralPage : SettingsPage
         Startup.IsEnabled = Settings.System.StartupProblem is null;
         StartupHelp.Text = Settings.System.StartupProblem ?? "Opens in the tray, without a window.";
         Private.IsChecked = settings.PrivacyView;
+        // The folder can hold the name of the account.
+        Shared.Hide(settings.PrivacyView, SwapCommand);
     }
 
     private void Choose(Action save)
