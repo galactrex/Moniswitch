@@ -26,7 +26,7 @@ internal static class TrayMenu
             new("Open Moniswitch", actions.Open),
             new("Settings", () => actions.Settings(SettingsSection.General)),
             Line,
-            new($"Swap the main screen ({settings.Hotkey.ToBinding().DisplayText})", () => _ = desk.ToggleAsync(), idle)
+            new(desk.Features.ListensForShortcut ? $"Swap the main screen ({settings.Hotkey.ToBinding().DisplayText})" : "Swap the main screen", () => _ = desk.ToggleAsync(), idle)
         };
         if (desk.MoveAllTarget is { } target)
         {

@@ -51,7 +51,8 @@ public static class Checks
 
     public static string TemporaryFolder()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"moniswitch-test-{Guid.NewGuid():N}");
+        // Short, because a Mac allows 104 characters for a socket and its temporary folder takes half of them.
+        var path = Path.Combine(Path.GetTempPath(), $"moni-{Guid.NewGuid().ToString("N")[..16]}");
         Directory.CreateDirectory(path);
         return path;
     }

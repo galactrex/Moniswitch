@@ -105,11 +105,12 @@ public sealed partial class MainWindow : Window
     private void RenderFooter(AppSettings settings, IReadOnlyList<ScreenModel> screens)
     {
         var holder = _desk.Keyboard == KeyboardPlace.There ? settings.OtherComputer : settings.ThisComputer;
+        KeyboardThumb.IsVisible = _desk.KnowsKeyboard;
         KeyboardThumb.Background = _pictures.For(holder);
         KeyboardText.Text = _desk.KeyboardSentence;
 
         var main = screens.FirstOrDefault(item => item.IsMain);
-        Shortcut.IsVisible = main is not null;
+        Shortcut.IsVisible = main is not null && _desk.Features.ListensForShortcut;
         ShortcutText.Text = settings.InputSharing.Enabled ? $"swaps {main?.Name} and the keyboard" : $"swaps {main?.Name}";
         Shared.ShowKeys(Keys, settings.Hotkey.ToBinding());
     }

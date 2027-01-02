@@ -20,11 +20,20 @@ public sealed partial class SettingsWindow : Window
 {
     private readonly SettingsPage[] _pages;
 
-    public SettingsWindow(SettingsController settings, ILanCanvas canvas)
+    public SettingsWindow(SettingsController settings, ILanCanvas? canvas)
     {
         InitializeComponent();
         // Kept for as long as the window is open, so half a form survives a look at another page.
-        _pages = [new GeneralPage(settings), new KeyboardPage(settings), new RoutesPage(settings), new CanvasPage(settings, canvas)];
+        _pages = [new GeneralPage(settings), new KeyboardPage(settings), new RoutesPage(settings)];
+        if (canvas is not null)
+        {
+            _pages = [.. _pages, new CanvasPage(settings, canvas)];
+        }
+        else
+        {
+            Sections.Items.RemoveAt((int)SettingsSection.Canvas);
+        }
+
         Sections.SelectionChanged += (_, _) => ShowPage();
         ShowPage();
     }

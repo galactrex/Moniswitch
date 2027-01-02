@@ -152,11 +152,12 @@ public sealed partial class TrayPanel : Window
             var place = here == 0 ? "Not on a screen"
                 : here == answering.Length ? "On every screen"
                 : $"On {here} of {answering.Length} screens";
-            row.Content = Row(computer, place, hasKeyboard: computer.Id == holder.Id);
-            row.Classes.Set("keyboard", computer.Id == holder.Id);
+            var hasKeyboard = _desk.KnowsKeyboard && computer.Id == holder.Id;
+            row.Content = Row(computer, place, hasKeyboard);
+            row.Classes.Set("keyboard", hasKeyboard);
             row.IsEnabled = idle;
             AutomationProperties.SetName(row, $"Move everything to {computer.InSentence}. {place}" +
-                (computer.Id == holder.Id ? ", has the keyboard" : ""));
+                (hasKeyboard ? ", has the keyboard" : ""));
         }
     }
 

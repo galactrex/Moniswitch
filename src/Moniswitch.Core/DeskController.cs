@@ -22,7 +22,8 @@ public sealed record Notice(string Text, bool CanRetry, bool IsUrgent = true);
 
 /// <summary>What the window and the tray show, and everything a person can ask for there.</summary>
 public sealed class DeskController(
-    IMonitorControl monitors, SettingsStore store, IInputLink link, SwitchCoordinator coordinator)
+    IMonitorControl monitors, SettingsStore store, IInputLink link, SwitchCoordinator coordinator,
+    DeskFeatures? features = null)
 {
     private IReadOnlyDictionary<string, byte>? _last;
     private Task _scan = Task.CompletedTask;
@@ -33,6 +34,7 @@ public sealed class DeskController(
     public event Action? Changed;
 
     public SettingsStore Store => store;
+    public DeskFeatures Features { get; } = features ?? new DeskFeatures();
     public bool HasScanned { get; private set; }
     public bool IsScanning { get; private set; }
     public bool IsSwitching { get; private set; }
@@ -47,8 +49,14 @@ public sealed class DeskController(
         : link.IsRemoteActive ? KeyboardPlace.There
         : KeyboardPlace.Here;
 
+    /// <summary>False on a computer that may be receiving the keyboard, because it cannot tell who has it.</summary>
+    public bool KnowsKeyboard => Features.UsesDeskflow || store.Current.InputSharing.Enabled;
+
     public string KeyboardSentence => Keyboard switch
     {
+        // The other computer may hold the keyboard, and this one cannot tell.
+        KeyboardPlace.NotShared when !KnowsKeyboard =>
+            "From here only the picture moves. Your keyboard and mouse stay where they are.",
         KeyboardPlace.NotShared => "Your keyboard and mouse stay on this computer.",
         KeyboardPlace.Broken => $"Your keyboard cannot move. {Private(link.Problem)}.",
         KeyboardPlace.Waiting => $"Your keyboard and mouse are here. {store.Current.OtherComputer.Name} is not connected.",
@@ -130,11 +138,14 @@ public sealed class DeskController(
     }
 
     /// <summary>Shows something the person should know that did not come from a switch.</summary>
-    public void Report(string text)
+    public void Report(string text, bool isUrgent = true)
     {
-        Notice = new Notice(Private(text), CanRetry: false);
+        Notice = new Notice(Private(text), CanRetry: false, isUrgent);
         Changed?.Invoke();
     }
+
+    /// <summary>The keyboard link has news, such as a computer that wants to be let in.</summary>
+    public void ShowLink() => Changed?.Invoke();
 
     /// <summary>A message as private view allows it: no models, names, addresses or folders.</summary>
     [return: NotNullIfNotNull(nameof(text))]
@@ -173,8 +184,9 @@ public sealed class DeskController(
         if (monitorId == windowMonitorId && computerId is not null && shown is not null &&
             (input == shown) != (computerId == settings.ThisComputer.Id))
         {
-            Report($"You are looking at this PC on {InputSourceCatalog.NameOf(shown.Value)}, " +
-                   "so that is this PC's cable on this screen.");
+            var self = settings.ThisComputer.InSentence;
+            Report($"You are looking at {self} on {InputSourceCatalog.NameOf(shown.Value)}, " +
+                   $"so that is the cable of {self} on this screen.");
             return;
         }
 

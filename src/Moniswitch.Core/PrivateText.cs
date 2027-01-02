@@ -21,7 +21,7 @@ public static partial class PrivateText
     }
 
     // Folders can hold spaces, so everything up to a quote or the line's end goes.
-    [GeneratedRegex(@"(?:\b[A-Za-z]:\\|\\\\)[^'""\r\n]*")]
+    [GeneratedRegex(@"(?:\b[A-Za-z]:\\|\\\\|(?<![\w./])/(?=\w+/))[^'""\r\n]*")]
     private static partial Regex Folder();
 
     [GeneratedRegex(@"[^\s@'""]+@[^\s@'"":]+")]

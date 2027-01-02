@@ -119,3 +119,26 @@ Add `--purge` to also delete the configuration and the Mac's TLS identity.
   includes addresses; redact it before sharing.
 
 LAN Canvas (streaming the other computer's desktop) remains Linux-only.
+
+## The Mac app (preview)
+
+The next version has an app for the Mac itself. It shows your monitors and
+changes their inputs. It can also send the Mac's keyboard and mouse to a Windows,
+Linux or Mac computer. Nobody has tested it with a real monitor yet.
+
+- It needs a Mac with an Apple processor and macOS 14 or newer.
+- Apple has not checked the app. Open it once, then choose **System Settings →
+  Privacy & Security → Open Anyway**.
+- A Mac cannot ask a monitor which inputs it has, so Moniswitch offers
+  DisplayPort 1 and 2, HDMI 1 and 2, and USB-C. Choose only inputs that have a
+  computer plugged in.
+- Some HDMI ports, docks and monitors do not pass the commands on.
+- **Settings** shows a command that swaps the main screen. Put it in a **Run
+  Shell Script** action in the Shortcuts app and give that a key.
+- To send the keyboard, turn on **Keyboard sharing** in Settings. macOS asks you
+  to allow Moniswitch under **Privacy & Security → Accessibility**. After an
+  update you may have to remove it from that list and allow it again.
+- The other computer needs a receiver. Steps 2 to 5 in [Send your keyboard and
+  mouse](LINUX.md#send-your-keyboard-and-mouse) are the same on a Mac.
+- Command works as Ctrl on a PC, and the right Option key works as AltGr. You can
+  turn the first one off. Volume and media keys stay with the Mac.

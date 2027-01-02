@@ -13,19 +13,39 @@ public sealed partial class KeyboardPage : SettingsPage
     private bool _showsDetails;
     private bool _isBusy;
 
+    /// <summary>The computer on show. Another one can ask in the moment before the click.</summary>
+    private Applicant? _asking;
+
     public KeyboardPage(SettingsController settings) : base(settings)
     {
         InitializeComponent();
+        var usesDeskflow = Desk.Features.UsesDeskflow;
+        Names.IsVisible = Program.IsVisible = usesDeskflow;
+        How.Text = usesDeskflow
+            ? "Moniswitch runs Deskflow, a separate free program, to carry your typing over your network."
+            : "Your typing goes over your network, encrypted. The other computer needs a receiver, such as the free Deskflow. The setup guide on GitHub explains it.";
         var sharing = Current.InputSharing;
         Linux.IsChecked = sharing.RemotePlatform == RemotePlatform.Linux;
         Mac.IsChecked = sharing.RemotePlatform == RemotePlatform.MacOS;
+        Windows.IsChecked = sharing.RemotePlatform == RemotePlatform.Windows;
         CtrlIsCommand.IsChecked = sharing.MacPcShortcuts;
-        CtrlIsCommand.IsVisible = Mac.IsChecked == true;
+        ShowCommandChoice();
         ThisName.Text = sharing.WindowsScreenName;
         OtherName.Text = sharing.LinuxScreenName;
         Deskflow.Text = sharing.DeskflowExecutablePath ?? Settings.System.FindDeskflow() ?? "";
 
-        Mac.IsCheckedChanged += (_, _) => ChangePlatform();
+        foreach (var choice in new[] { Linux, Mac, Windows })
+        {
+            choice.IsCheckedChanged += (_, _) => ChangePlatform(choice);
+        }
+
+        Allow.Click += (_, _) =>
+        {
+            if (_asking is { } asking)
+            {
+                Settings.Allow(asking);
+            }
+        };
         Browse.Click += async (_, _) => await Shared.PickAsync(Deskflow, "Choose deskflow-core.exe",
             new FilePickerFileType("Deskflow") { Patterns = ["deskflow-core.exe"] });
         Save.Click += async (_, _) => await RunAsync(() => Settings.SaveLinkAsync(new LinkForm(
@@ -43,7 +63,9 @@ public sealed partial class KeyboardPage : SettingsPage
         CopyPin.Click += async (_, _) => await CopyPinAsync();
     }
 
-    private RemotePlatform Platform => Mac.IsChecked == true ? RemotePlatform.MacOS : RemotePlatform.Linux;
+    private RemotePlatform Platform => Mac.IsChecked == true ? RemotePlatform.MacOS
+        : Windows.IsChecked == true ? RemotePlatform.Windows
+        : RemotePlatform.Linux;
 
     protected override void Render()
     {
@@ -52,19 +74,36 @@ public sealed partial class KeyboardPage : SettingsPage
         Save.Content = isOn ? "Save and restart" : "Turn on sharing";
         TurnOff.IsVisible = isOn;
         Save.IsEnabled = TurnOff.IsEnabled = !_isBusy && !Desk.IsSwitching;
+        _asking = Settings.Applicant;
+        Asking.IsVisible = _asking is not null;
+        AskingTitle.Text = $"{(Current.PrivacyView ? "A computer" : _asking?.Name)} wants your keyboard and mouse";
+        AskingPin.Text = $"Its pin: {_asking?.Pin}";
         _showsDetails &= Current.PrivacyView;
         Problem.Text = Desk.Private(Problem.Text);
-        Details.IsVisible = Current.PrivacyView;
+        Details.IsVisible = Current.PrivacyView && Desk.Features.UsesDeskflow;
         Details.Content = _showsDetails ? "Hide details" : "Show details";
         Shared.Hide(Current.PrivacyView && !_showsDetails, ThisName, OtherName, Deskflow);
     }
 
-    private void ChangePlatform()
+    private void ShowCommandChoice()
     {
-        CtrlIsCommand.IsVisible = Mac.IsChecked == true;
+        // Only between a Mac and something else do the two keys differ.
+        var isMac = OperatingSystem.IsMacOS();
+        CtrlIsCommand.IsVisible = isMac != (Platform == RemotePlatform.MacOS);
+        CtrlIsCommand.Content = isMac ? "Command works as Ctrl on the other computer" : "Ctrl works as Command on the Mac";
+    }
+
+    private void ChangePlatform(RadioButton choice)
+    {
+        if (choice.IsChecked != true)
+        {
+            return;
+        }
+
+        ShowCommandChoice();
         // A name nobody chose follows the system. A chosen one stays.
-        var old = Platform == RemotePlatform.MacOS ? RemotePlatform.Linux : RemotePlatform.MacOS;
-        if (string.IsNullOrWhiteSpace(OtherName.Text) || OtherName.Text == RemotePlatformText.DefaultScreenName(old))
+        if (string.IsNullOrWhiteSpace(OtherName.Text) ||
+            Enum.GetValues<RemotePlatform>().Any(item => OtherName.Text == RemotePlatformText.DefaultScreenName(item)))
         {
             OtherName.Text = RemotePlatformText.DefaultScreenName(Platform);
         }

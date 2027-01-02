@@ -7,12 +7,15 @@ using Moniswitch.Core;
 namespace Moniswitch.App.Tests;
 
 /// <summary>A pretend desk. Nothing here can reach a monitor or a keyboard.</summary>
-internal sealed class FakeDesk : IMonitorControl, IInputLink, IShortcutGuard, ISystemSettings, ILanCanvas
+internal sealed class FakeDesk : IMonitorControl, IInputLink, IShortcutGuard, ISystemSettings, ILanCanvas, IDoorkeeper
 {
     private readonly List<MonitorSnapshot> _all;
 
-    public FakeDesk(bool sharing = true, bool isPrivate = false)
+    /// <param name="unix">As on Linux and Mac: Moniswitch sends the keyboard itself, and the desktop listens for the shortcut.</param>
+    public FakeDesk(bool? sharing = null, bool isPrivate = false, bool unix = false)
     {
+        SwapCommand = unix ? "'/opt/moniswitch/Moniswitch' --swap" : null;
+        StartupLabel = unix ? "Open when I log in" : "Start with Windows";
         InputSource dp = new(15, "DisplayPort 1"), hdmi = new(17, "HDMI 1"), dvi = new(3, "DVI 1"), vga = new(1, "VGA 1");
         _all =
         [
@@ -23,7 +26,7 @@ internal sealed class FakeDesk : IMonitorControl, IInputLink, IShortcutGuard, IS
         Store = new SettingsStore(Moniswitch.Core.Tests.Checks.TemporaryFolder());
         var settings = Store.Current;
         settings.PrivacyView = isPrivate;
-        settings.InputSharing.Enabled = sharing;
+        settings.InputSharing.Enabled = sharing ?? !unix;
         settings.QuickToggleMonitorId = "pl";
         settings.QuickToggleInputA = 15;
         settings.QuickToggleInputB = 17;
@@ -38,15 +41,26 @@ internal sealed class FakeDesk : IMonitorControl, IInputLink, IShortcutGuard, IS
         settings.Profiles.Add(new SwitchProfile { Name = "Everything here", Assignments = new() { ["vg"] = 15, ["pl"] = 15, ["e"] = 15 } });
         settings.Profiles.Add(new SwitchProfile { Name = "Work", Assignments = new() { ["pl"] = 17, ["gone"] = 15 } });
         var coordinator = new SwitchCoordinator(this, Store, this, this);
-        Controller = new DeskController(this, Store, this, coordinator);
-        Settings = new SettingsController(Controller, Store, coordinator, this, this, this);
+        Controller = new DeskController(this, Store, this, coordinator, new DeskFeatures(ListensForShortcut: !unix, UsesDeskflow: !unix));
+        Settings = new SettingsController(Controller, Store, coordinator, this, this, this, this);
     }
 
     public SettingsStore Store { get; }
     public DeskController Controller { get; }
     public SettingsController Settings { get; }
     public string? StartupProblem { get; set; }
+    public string StartupLabel { get; }
+    public string? SwapCommand { get; }
     public string? LinkPin { get; set; }
+    public Applicant? Applicant { get; set; }
+    public Applicant? Allowed { get; private set; }
+
+    public void Allow(Applicant applicant)
+    {
+        Allowed = applicant;
+        Applicant = null;
+    }
+
     public string? CanvasError { get; set; }
     public event Action? Changed;
     public string Status { get; private set; } = "Off";

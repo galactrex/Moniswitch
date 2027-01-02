@@ -129,7 +129,7 @@ public sealed class AppSettings
         InputOwners ??= [];
         if (!Computers.Any(item => item.IsThis))
         {
-            Computers.Insert(0, new Computer("this", "This PC", IsThis: true));
+            Computers.Insert(0, new Computer("this", OperatingSystem.IsMacOS() ? "This Mac" : "This PC", IsThis: true));
         }
 
         if (Computers.All(item => item.IsThis))
@@ -139,7 +139,12 @@ public sealed class AppSettings
         }
     }
 
-    internal static string DefaultName(RemotePlatform platform) => platform == RemotePlatform.MacOS ? "Mac" : "Linux PC";
+    internal static string DefaultName(RemotePlatform platform) => platform switch
+    {
+        RemotePlatform.MacOS => "Mac",
+        RemotePlatform.Windows => "Windows PC",
+        _ => "Linux PC"
+    };
 
     /// <summary>
     /// 0.2.0 kept inputs without saying whose they are, except in two places:
@@ -177,7 +182,7 @@ public sealed class AppSettings
 public sealed record Computer(string Id, string Name, bool IsThis)
 {
     /// <summary>The default name is a description, so it only has a capital at the start of a sentence.</summary>
-    [JsonIgnore] public string InSentence => Name == "This PC" ? "this PC" : Name;
+    [JsonIgnore] public string InSentence => Name is "This PC" or "This Mac" ? $"this{Name["This".Length..]}" : Name;
 }
 
 public sealed record InputOwner(string MonitorId, byte Input, string ComputerId);
@@ -208,21 +213,35 @@ public sealed class InputSharingSettings
     public string? WindowsProfileId { get; set; }
     public string? LinuxProfileId { get; set; }
     public string? DeskflowExecutablePath { get; set; }
+
+    /// <summary>The certificate of the one computer that may receive the keyboard, where Moniswitch sends it itself.</summary>
+    public string? ReceiverPin { get; set; }
 }
 
 public enum RemotePlatform
 {
     Linux,
-    MacOS
+    MacOS,
+    Windows
 }
 
 public static class RemotePlatformText
 {
     public static string Name(RemotePlatform platform) =>
-        platform == RemotePlatform.MacOS ? "Mac" : "Linux";
+        platform switch
+        {
+            RemotePlatform.MacOS => "Mac",
+            RemotePlatform.Windows => "Windows",
+            _ => "Linux"
+        };
 
     public static string DefaultScreenName(RemotePlatform platform) =>
-        platform == RemotePlatform.MacOS ? "mac-pc" : "linux-pc";
+        platform switch
+        {
+            RemotePlatform.MacOS => "mac-pc",
+            RemotePlatform.Windows => "other-windows-pc",
+            _ => "linux-pc"
+        };
 }
 
 public sealed class SwitchProfile

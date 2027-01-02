@@ -12,13 +12,16 @@ public sealed record CanvasForm(
 /// <summary>Everything Settings can change. Methods that can refuse return the reason, or null when it worked.</summary>
 public sealed class SettingsController(
     DeskController desk, SettingsStore store, SwitchCoordinator coordinator, IInputLink link, IShortcutGuard shortcut,
-    ISystemSettings system)
+    ISystemSettings system, IDoorkeeper? door = null)
 {
     private const int LongestName = 40;
 
     public DeskController Desk => desk;
     public ISystemSettings System => system;
     private AppSettings Settings => store.Current;
+
+    /// <summary>The computer that waits to be let in, or null.</summary>
+    public Applicant? Applicant => Settings.InputSharing.Enabled ? door?.Applicant : null;
 
     public string? SetShortcut(Keys pressed)
     {
@@ -51,6 +54,24 @@ public sealed class SettingsController(
         Settings.InputSharing.StartWithWindows = enabled;
         system.SetStartup(enabled);
         desk.Commit();
+    }
+
+    /// <summary>Writes the start-up entry again, because the app may have moved or the entry may be gone.</summary>
+    public void RestoreStartup()
+    {
+        if (!Settings.InputSharing.StartWithWindows)
+        {
+            return;
+        }
+
+        try
+        {
+            system.SetStartup(true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            desk.Report($"Moniswitch cannot open when you log in. {exception.Message}");
+        }
     }
 
     public string? RenameComputer(string id, string name)
@@ -91,7 +112,8 @@ public sealed class SettingsController(
         if (monitorId == windowMonitorId &&
             desk.Screens.FirstOrDefault(item => item.Id == monitorId)?.Current is { } shown && shown.Input != here)
         {
-            return $"You are looking at this PC on {shown.InputName}, so that is this PC's cable on this screen.";
+            var self = Settings.ThisComputer.InSentence;
+            return $"You are looking at {self} on {shown.InputName}, so that is the cable of {self} on this screen.";
         }
 
         coordinator.TrustRoute(false);
@@ -105,20 +127,11 @@ public sealed class SettingsController(
 
     public async Task<string?> SaveLinkAsync(LinkForm form)
     {
-        if (string.IsNullOrWhiteSpace(form.ThisName) || string.IsNullOrWhiteSpace(form.OtherName))
+        // Moniswitch knows a receiver by its certificate. Only Deskflow goes by names.
+        var usesDeskflow = desk.Features.UsesDeskflow;
+        if (usesDeskflow && ProblemWith(form) is { } refused)
         {
-            return "Fill in both link names.";
-        }
-
-        if (ScreenNames.Conflict(form.ThisName, form.OtherName, form.Platform))
-        {
-            return "The two link names must be different.";
-        }
-
-        var path = form.DeskflowPath.Trim();
-        if (path.Length == 0 ? system.FindDeskflow() is null : !File.Exists(path))
-        {
-            return "Deskflow was not found. Install it, or choose where deskflow-core.exe is.";
+            return refused;
         }
 
         var other = Settings.OtherComputer;
@@ -129,9 +142,13 @@ public sealed class SettingsController(
 
         var sharing = Settings.InputSharing;
         sharing.RemotePlatform = form.Platform;
-        sharing.WindowsScreenName = form.ThisName.Trim();
-        sharing.LinuxScreenName = form.OtherName.Trim();
-        sharing.DeskflowExecutablePath = path.Length == 0 ? null : path;
+        if (usesDeskflow)
+        {
+            sharing.WindowsScreenName = form.ThisName.Trim();
+            sharing.LinuxScreenName = form.OtherName.Trim();
+            sharing.DeskflowExecutablePath = form.DeskflowPath.Trim() is { Length: > 0 } path ? path : null;
+        }
+
         sharing.MacPcShortcuts = form.CtrlIsCommand;
         sharing.Enabled = true;
         if (Settings is { QuickToggleMonitorId: { } main, QuickToggleInputA: { } here, QuickToggleInputB: not null })
@@ -144,6 +161,13 @@ public sealed class SettingsController(
         await coordinator.RestartLinkAsync();
         desk.Commit();
         return link.Problem is { } problem ? $"{problem}." : null;
+    }
+
+    /// <summary>Sends the keyboard to this computer and no other from now on.</summary>
+    public void Allow(Applicant applicant)
+    {
+        door?.Allow(applicant);
+        desk.Commit();
     }
 
     public async Task TurnOffLinkAsync()
@@ -221,6 +245,27 @@ public sealed class SettingsController(
         canvas.BitrateKbps = Math.Clamp(form.Megabits, 10, 150) * 1000;
         canvas.Enabled = canvas.LinuxHost.Length > 0 && canvas.LinuxUser.Length > 0;
         desk.Commit();
+    }
+
+    private string? ProblemWith(LinkForm form)
+    {
+        if (string.IsNullOrWhiteSpace(form.ThisName) || string.IsNullOrWhiteSpace(form.OtherName))
+        {
+            return "Fill in both link names.";
+        }
+
+        if (ScreenNames.Conflict(form.ThisName, form.OtherName, form.Platform))
+        {
+            return "The two link names must be different.";
+        }
+
+        var path = form.DeskflowPath.Trim();
+        if (path.Length == 0 ? system.FindDeskflow() is null : !File.Exists(path))
+        {
+            return "Deskflow was not found. Install it, or choose where deskflow-core.exe is.";
+        }
+
+        return null;
     }
 
     private void Rename(string id, string name)

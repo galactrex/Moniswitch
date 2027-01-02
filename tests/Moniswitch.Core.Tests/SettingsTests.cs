@@ -81,7 +81,7 @@ public static class SettingsTests
         {
             var store = new SettingsStore(TemporaryFolder());
             store.Save();
-            Equal("This PC", store.Current.ThisComputer.Name);
+            Equal(OperatingSystem.IsMacOS() ? "This Mac" : "This PC", store.Current.ThisComputer.Name);
             True(!File.ReadAllText(store.FilePath).Contains(Environment.MachineName, StringComparison.OrdinalIgnoreCase),
                 "the machine name was stored");
         }),

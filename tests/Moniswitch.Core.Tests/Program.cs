@@ -22,4 +22,5 @@ if (args.Contains("--scan"))
 }
 
 return await Checks.RunAsync(
-    [.. SettingsTests.All, .. LayoutTests.All, .. CoordinatorTests.All, .. DeskModelTests.All, .. DeskControllerTests.All, .. SettingsControllerTests.All, .. LanCanvasTests.All, .. WindowsTests.All]);
+    [.. SettingsTests.All, .. LayoutTests.All, .. CoordinatorTests.All, .. DeskModelTests.All, .. DeskControllerTests.All, .. SettingsControllerTests.All,
+     .. OperatingSystem.IsWindows() ? [.. LanCanvasTests.All, .. WindowsTests.All] : Array.Empty<Check>()]);

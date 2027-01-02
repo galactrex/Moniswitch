@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Moniswitch
+Comment=Change which computer your monitors show
+Exec=moniswitch
+Icon=moniswitch
+Categories=Utility;Settings;HardwareSettings;
+StartupWMClass=Moniswitch

@@ -20,8 +20,7 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindows())
         {
-            Console.Error.WriteLine("This Moniswitch build runs on Windows only.");
-            return 1;
+            return UnixProgram.Run(args);
         }
 
         try
